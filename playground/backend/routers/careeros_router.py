@@ -18,6 +18,7 @@ import asyncio
 import base64
 import logging
 import os
+import threading
 from typing import Optional
 
 import httpx
@@ -29,6 +30,9 @@ router = APIRouter(prefix="/ai", tags=["CareerOS Adapter"])
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 DEFAULT_EMBED_MODEL = os.getenv("DEFAULT_EMBED_MODEL", "qwen3-embedding:8b")
+# CareerOS MongoDB Vector Search index is fixed-dimension; mixing dimensions
+# silently corrupts similarity search. Set to 0 to disable the guard.
+EXPECTED_EMBED_DIMS = int(os.getenv("EXPECTED_EMBED_DIMS", "1536"))
 
 # Models kept warm in Ollama memory at all times (keep_alive=-1).
 # Default is tuned for 16GB RAM: glm-ocr(2GB) + qwen3:7b(4.5GB) = ~6.5GB.
@@ -48,7 +52,8 @@ WARMUP_MODELS: list[str] = [
 class CompleteRequest(BaseModel):
     model: str
     system: Optional[str] = None
-    content: str
+    # Optional: CareerOS callWithImage() sends content=null with image-only requests
+    content: Optional[str] = None
     image_base64: Optional[str] = None
 
 
@@ -111,6 +116,9 @@ async def complete(req: CompleteRequest):
       airllm/<name>  →  strip prefix, use Ollama provider (legacy prefix support)
       <name>         →  beanllm Client auto-detects provider
     """
+    if not req.content and not req.image_base64:
+        raise HTTPException(status_code=400, detail="content or image_base64 is required")
+
     try:
         from beanllm import Client
 
@@ -119,18 +127,16 @@ async def complete(req: CompleteRequest):
             messages.append({"role": "system", "content": req.system})
 
         if req.image_base64:
-            messages.append(
+            parts = []
+            if req.content:
+                parts.append({"type": "text", "text": req.content})
+            parts.append(
                 {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": req.content},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/png;base64,{req.image_base64}"},
-                        },
-                    ],
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{req.image_base64}"},
                 }
             )
+            messages.append({"role": "user", "content": parts})
         else:
             messages.append({"role": "user", "content": req.content})
 
@@ -145,13 +151,24 @@ async def complete(req: CompleteRequest):
 
         tokens_used = None
         if hasattr(response, "usage") and response.usage:
-            u = response.usage
-            tokens_used = getattr(u, "input_tokens", 0) + getattr(u, "output_tokens", 0)
+            u = response.usage  # TokenUsage TypedDict — dict access, not attributes
+            tokens_used = u.get("total_tokens") or (
+                u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
+            )
 
         return CompleteResponse(content=response.content, tokens_used=tokens_used)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error("/ai/complete failed: %s", e, exc_info=True)
+        # map upstream failures so CareerOS retry/backoff policies can react
+        # (a blanket 500 turns its RATE_LIMIT handling into dead code)
+        name = type(e).__name__.lower()
+        if "ratelimit" in name or "429" in str(e):
+            raise HTTPException(status_code=429, detail=f"rate limited: {str(e)}")
+        if "notfound" in name or "404" in str(e):
+            raise HTTPException(status_code=404, detail=f"model not found: {str(e)}")
         raise HTTPException(status_code=500, detail=f"/ai/complete error: {str(e)}")
 
 
@@ -168,18 +185,30 @@ async def embed(req: EmbedRequest):
     """
     embed_model = req.model or DEFAULT_EMBED_MODEL
 
-    # 1. Try Ollama
+    def _guard_dims(embedding: list[float], provider: str) -> EmbedResponse:
+        # Fail loudly instead of silently mixing dimensions in the vector index
+        if EXPECTED_EMBED_DIMS and len(embedding) != EXPECTED_EMBED_DIMS:
+            raise HTTPException(
+                status_code=503,
+                detail=f"{provider} returned {len(embedding)} dims, "
+                f"index expects {EXPECTED_EMBED_DIMS} — refusing to corrupt the corpus",
+            )
+        return EmbedResponse(embedding=embedding, dimensions=len(embedding))
+
+    # 1. Try Ollama (timeout covers cold model load, not just inference)
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=120.0) as client:
             resp = await client.post(
                 f"{OLLAMA_BASE_URL}/api/embeddings",
-                json={"model": embed_model, "prompt": req.text},
+                json={"model": embed_model, "prompt": req.text, "keep_alive": -1},
             )
             if resp.status_code == 200:
                 embedding = resp.json()["embedding"]
                 logger.debug("Ollama embed OK model=%s dims=%d", embed_model, len(embedding))
-                return EmbedResponse(embedding=embedding, dimensions=len(embedding))
+                return _guard_dims(embedding, f"ollama/{embed_model}")
             logger.warning("Ollama embed HTTP %d: %s", resp.status_code, resp.text[:200])
+    except HTTPException:
+        raise
     except Exception as e:
         logger.warning("Ollama embed unavailable (%s), trying OpenAI fallback", e)
 
@@ -190,8 +219,12 @@ async def embed(req: EmbedRequest):
         oai = openai.AsyncOpenAI()
         resp = await oai.embeddings.create(model="text-embedding-3-small", input=req.text)
         embedding = resp.data[0].embedding
-        logger.debug("OpenAI embed fallback OK dims=%d", len(embedding))
-        return EmbedResponse(embedding=embedding, dimensions=len(embedding))
+        logger.warning(
+            "OpenAI embed FALLBACK used dims=%d — check Ollama availability", len(embedding)
+        )
+        return _guard_dims(embedding, "openai/text-embedding-3-small")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error("All embedding providers failed: %s", e)
         raise HTTPException(status_code=503, detail=f"No embedding provider available: {str(e)}")
@@ -220,6 +253,9 @@ async def ocr_glm(file: UploadFile = File(...)):
                 json={
                     "model": GLM_OCR_MODEL,
                     "stream": False,
+                    # keep_alive is per-request in Ollama: without it, this call
+                    # resets the warmup pin back to the 5-minute default
+                    "keep_alive": -1,
                     "messages": [
                         {
                             "role": "user",
@@ -248,12 +284,23 @@ async def ocr_glm(file: UploadFile = File(...)):
 # ---------------------------------------------------------------------------
 
 _unlimited_ocr_pipeline = None  # lazy-loaded on first call
+_unlimited_ocr_lock = threading.Lock()
 
 
 def _load_unlimited_ocr():
     global _unlimited_ocr_pipeline
     if _unlimited_ocr_pipeline is not None:
         return _unlimited_ocr_pipeline
+    # double-checked locking: two concurrent cold requests must not both
+    # run a multi-GB from_pretrained (OOM risk on 16GB)
+    with _unlimited_ocr_lock:
+        if _unlimited_ocr_pipeline is not None:
+            return _unlimited_ocr_pipeline
+        return _do_load_unlimited_ocr()
+
+
+def _do_load_unlimited_ocr():
+    global _unlimited_ocr_pipeline
     try:
         from transformers import AutoModel, AutoTokenizer
 
@@ -275,9 +322,10 @@ async def ocr_unlimited(req: UnlimitedOcrRequest):
     Multi-page OCR via Baidu unlimited-ocr (handles long documents in one pass).
     Requires: pip install transformers torch && huggingface-cli download baidu/Unlimited-OCR
     """
-    import asyncio
-
-    pdf_bytes = base64.b64decode(req.pdf_base64)
+    try:
+        pdf_bytes = base64.b64decode(req.pdf_base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="pdf_base64 is not valid base64")
 
     def _run_ocr(pdf_data: bytes) -> tuple[str, int]:
         tokenizer, model = _load_unlimited_ocr()
@@ -293,12 +341,12 @@ async def ocr_unlimited(req: UnlimitedOcrRequest):
             page_count = result.get("page_count", 0) if isinstance(result, dict) else 0
             return text, page_count
         finally:
-            import os as _os
-
-            _os.unlink(tmp_path)
+            os.unlink(tmp_path)
 
     try:
-        text, page_count = await asyncio.get_event_loop().run_in_executor(None, _run_ocr, pdf_bytes)
+        text, page_count = await asyncio.get_running_loop().run_in_executor(
+            None, _run_ocr, pdf_bytes
+        )
         logger.debug("unlimited-ocr OK chars=%d pages=%d", len(text), page_count)
         return UnlimitedOcrResponse(text=text, page_count=page_count)
     except Exception as e:
@@ -317,6 +365,8 @@ async def pull_model(req: PullRequest):
     Pull (download) an Ollama model. Waits until download is complete.
     May take minutes for large models — use with appropriate client timeout.
     """
+    import json
+
     try:
         async with httpx.AsyncClient(timeout=3600.0) as client:
             # Ollama streaming pull: consume all lines, check final status
@@ -328,17 +378,23 @@ async def pull_model(req: PullRequest):
                 if resp.status_code != 200:
                     body = await resp.aread()
                     raise HTTPException(
-                        status_code=502, detail=f"Ollama pull HTTP {resp.status_code}: {body[:200]}"
+                        status_code=502,
+                        detail=f"Ollama pull HTTP {resp.status_code}: {body.decode(errors='replace')[:200]}",
                     )
                 last_status = ""
                 async for line in resp.aiter_lines():
-                    if line:
-                        import json
-
-                        try:
-                            last_status = json.loads(line).get("status", last_status)
-                        except Exception:
-                            pass
+                    if not line:
+                        continue
+                    try:
+                        payload = json.loads(line)
+                    except Exception:
+                        continue
+                    # Ollama reports failures as {"error": "..."} lines within the 200 stream
+                    if payload.get("error"):
+                        raise HTTPException(
+                            status_code=502, detail=f"Ollama pull failed: {payload['error']}"
+                        )
+                    last_status = payload.get("status", last_status)
         logger.info("Ollama pull complete: %s status=%s", req.model, last_status)
         return PullResponse(model=req.model, status=last_status or "success")
     except HTTPException:
@@ -407,10 +463,10 @@ async def _warmup_one(model: str) -> bool:
 async def warmup_models(models: list[str] | None = None):
     """
     Preload models into Ollama memory (keep_alive=-1) so first inference is instant.
-    If models is omitted, uses WARMUP_MODELS env var (default: glm-ocr, qwen3:7b, qwen3-embedding:8b).
-    Models not installed in Ollama are silently skipped.
+    If models is omitted, uses WARMUP_MODELS env var (default: glm-ocr, qwen3:7b).
+    An explicit empty list warms nothing. Models not installed are silently skipped.
     """
-    targets = models if models else WARMUP_MODELS
+    targets = models if models is not None else WARMUP_MODELS
     results = await asyncio.gather(*[_warmup_one(m) for m in targets])
     warmed = [m for m, ok in zip(targets, results) if ok]
     skipped = [m for m, ok in zip(targets, results) if not ok]
