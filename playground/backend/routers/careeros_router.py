@@ -29,16 +29,17 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai", tags=["CareerOS Adapter"])
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-DEFAULT_EMBED_MODEL = os.getenv("DEFAULT_EMBED_MODEL", "qwen3-embedding:8b")
+# 0.6b: 1024 dims, ~640MB — the 8b(5GB, 4096d) variant does not fit a 16GB warm set
+DEFAULT_EMBED_MODEL = os.getenv("DEFAULT_EMBED_MODEL", "qwen3-embedding:0.6b")
 # CareerOS MongoDB Vector Search index is fixed-dimension; mixing dimensions
 # silently corrupts similarity search. Set to 0 to disable the guard.
-EXPECTED_EMBED_DIMS = int(os.getenv("EXPECTED_EMBED_DIMS", "1536"))
+EXPECTED_EMBED_DIMS = int(os.getenv("EXPECTED_EMBED_DIMS", "1024"))
 
 # Models kept warm in Ollama memory at all times (keep_alive=-1).
-# Default is tuned for 16GB RAM: glm-ocr(2GB) + qwen3:7b(4.5GB) = ~6.5GB.
-# For 24GB+: add qwen3-embedding:8b (5GB) or qwen3-vl:8b (6GB).
+# Default is tuned for 16GB RAM: glm-ocr(2GB) + qwen3:7b(4.5GB) + qwen3-embedding:0.6b(0.6GB) ≈ 7.1GB.
+# For 24GB+: swap in qwen3-embedding:8b (5GB, 4096d — also raise EXPECTED_EMBED_DIMS) or qwen3-vl:8b.
 # Set WARMUP_MODELS='' to disable warmup entirely.
-_DEFAULT_WARMUP = "glm-ocr,qwen3:7b"
+_DEFAULT_WARMUP = "glm-ocr,qwen3:7b,qwen3-embedding:0.6b"
 WARMUP_MODELS: list[str] = [
     m.strip() for m in os.getenv("WARMUP_MODELS", _DEFAULT_WARMUP).split(",") if m.strip()
 ]
@@ -445,13 +446,18 @@ class WarmupResponse(BaseModel):
 
 
 async def _warmup_one(model: str) -> bool:
-    """Send empty prompt with keep_alive=-1 to load model into Ollama memory."""
+    """Load model into Ollama memory with keep_alive=-1.
+    Embedding-only models reject /api/generate — warm them via /api/embeddings."""
+    is_embedding = "embed" in model.lower()
+    endpoint = "/api/embeddings" if is_embedding else "/api/generate"
+    payload = (
+        {"model": model, "prompt": "warmup", "keep_alive": -1}
+        if is_embedding
+        else {"model": model, "prompt": "", "keep_alive": -1}
+    )
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
-            resp = await client.post(
-                f"{OLLAMA_BASE_URL}/api/generate",
-                json={"model": model, "prompt": "", "keep_alive": -1},
-            )
+            resp = await client.post(f"{OLLAMA_BASE_URL}{endpoint}", json=payload)
         if resp.status_code == 200:
             logger.info("warmup OK: %s is now resident in Ollama memory", model)
             return True
