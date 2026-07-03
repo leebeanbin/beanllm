@@ -55,6 +55,8 @@ class CompleteRequest(BaseModel):
     # Optional: CareerOS callWithImage() sends content=null with image-only requests
     content: Optional[str] = None
     image_base64: Optional[str] = None
+    # CareerOS sends 0.0 for structured extraction (deterministic JSON), None for generative
+    temperature: Optional[float] = None
 
 
 class CompleteResponse(BaseModel):
@@ -147,7 +149,10 @@ async def complete(req: CompleteRequest):
             provider = "ollama"
 
         client = Client(model=model, provider=provider)
-        response = await client.chat(messages=messages)
+        chat_kwargs = {}
+        if req.temperature is not None:
+            chat_kwargs["temperature"] = req.temperature
+        response = await client.chat(messages=messages, **chat_kwargs)
 
         tokens_used = None
         if hasattr(response, "usage") and response.usage:
