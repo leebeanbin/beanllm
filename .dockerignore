@@ -43,7 +43,8 @@ Dockerfile*
 docs
 tests
 *.md
-LICENSE
+!README.md
+LICENSE  # pyproject.toml readme= requires README.md present at pip-install time
 CHANGELOG*
 .pre-commit-config.yaml
 
