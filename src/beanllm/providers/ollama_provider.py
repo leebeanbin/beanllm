@@ -113,6 +113,12 @@ class OllamaProvider(BaseLLMProvider):
             if system:
                 chat_messages = [{"role": "system", "content": system}] + chat_messages
 
+            chat_call_kwargs = {}
+            keep_alive = kwargs.get("keep_alive")
+            if keep_alive is not None:
+                # per-request in Ollama: omitting it resets a warmup pin to the 5m default
+                chat_call_kwargs["keep_alive"] = keep_alive
+
             response = await self._call_with_circuit_breaker(
                 self.client.chat,
                 model=model or self.default_model,
@@ -122,11 +128,25 @@ class OllamaProvider(BaseLLMProvider):
                     "num_predict": num_predict,
                 },
                 stream=False,
+                **chat_call_kwargs,
             )
+
+            # Ollama's native response already carries token counts —
+            # they were being dropped, so downstream tokens_used was always 0
+            usage = None
+            if "prompt_eval_count" in response or "eval_count" in response:
+                prompt_tokens = response.get("prompt_eval_count", 0)
+                completion_tokens = response.get("eval_count", 0)
+                usage = {
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "total_tokens": prompt_tokens + completion_tokens,
+                }
 
             return LLMResponse(
                 content=response["message"]["content"],
                 model=response.get("model", model or self.default_model),
+                usage=usage,
             )
         except Exception as e:
             logger.error(f"Ollama chat failed: {e}")
