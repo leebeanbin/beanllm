@@ -6,7 +6,7 @@ Replaces Dict[str, Any] with concrete types for type safety.
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing_extensions import TypedDict  # pydantic needs this TypedDict on Python < 3.12
 
 
 class TokenUsage(TypedDict, total=False):
