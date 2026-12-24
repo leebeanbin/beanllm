@@ -117,7 +117,7 @@ class SuryaEngine(BaseOCREngine):
         self._check_dependencies()
         self._manager = manager
         self._owns_manager = manager is None
-        self._model = None  # RecognitionPredictor (lazy)
+        self._model: Optional[Any] = None  # RecognitionPredictor (lazy)
 
     def _check_dependencies(self) -> None:
         try:
@@ -125,10 +125,10 @@ class SuryaEngine(BaseOCREngine):
         except (ImportError, AttributeError) as e:
             raise ImportError(_INSTALL_HINT) from e
 
-    def _init_model(self) -> None:
+    def _init_model(self) -> Any:
         """RecognitionPredictor 준비 (lazy). 서버는 첫 추론 때 surya가 띄운다."""
         if self._model is not None:
-            return
+            return self._model
 
         from surya import RecognitionPredictor, SuryaInferenceManager
 
@@ -136,6 +136,7 @@ class SuryaEngine(BaseOCREngine):
             self._manager = SuryaInferenceManager()
             logger.info(f"Surya inference backend: {self._manager.method}")
         self._model = RecognitionPredictor(self._manager)
+        return self._model
 
     def recognize(self, image: np.ndarray, config: OCRConfig) -> Dict:
         """
@@ -151,13 +152,13 @@ class SuryaEngine(BaseOCREngine):
         """
         from PIL import Image
 
-        self._init_model()
+        predictor = self._init_model()
 
         pil_image = Image.fromarray(image)
         if pil_image.mode != "RGB":
             pil_image = pil_image.convert("RGB")
 
-        pages = self._model([pil_image], full_page=True)
+        pages = predictor([pil_image], full_page=True)
         return self._convert_result(pages[0], config)
 
     def _convert_result(self, page: Any, config: OCRConfig) -> Dict:
