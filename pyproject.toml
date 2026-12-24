@@ -184,6 +184,13 @@ colpali = [
     "byaldi>=0.0.1,<1.0.0",
 ]
 
+# Surya OCR (복잡한 레이아웃, VLM 기반). 추론 서버 필요: llama.cpp(llama-server) 또는 vLLM
+# pip install beanllm[surya]
+# 주의: [ml]의 marker-pdf<2.0은 surya-ocr<0.18을 요구하므로 [ml]과 함께 설치할 수 없다
+surya = [
+    "surya-ocr>=0.24.0,<0.25.0",
+]
+
 # 엔터프라이즈 RAG (전부 포함)
 # pip install beanllm[ragpro]
 ragpro = [
