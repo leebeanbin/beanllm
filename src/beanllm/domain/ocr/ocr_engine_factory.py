@@ -85,8 +85,8 @@ def create_ocr_engine(engine_name: str, use_gpu: bool = False) -> BaseOCREngine:
             return SuryaEngine()
         except ImportError as e:
             raise ImportError(
-                f"surya-ocr and torch are required for engine '{engine_name}'. "
-                f"Install them with: pip install surya-ocr torch"
+                f"surya-ocr>=0.24 is required for engine '{engine_name}'. "
+                f"Install it with: pip install 'beanllm[surya]'"
             ) from e
 
     elif engine_name == "cloud-google":
