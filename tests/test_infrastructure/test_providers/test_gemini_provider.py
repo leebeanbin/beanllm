@@ -137,7 +137,33 @@ class TestGeminiChat:
             max_tokens=100,
         )
         call_kwargs = mock_client.aio.models.generate_content.call_args.kwargs
-        assert call_kwargs.get("max_output_tokens") == 100
+        assert call_kwargs["config"]["max_output_tokens"] == 100
+        assert "max_output_tokens" not in call_kwargs
+
+    async def test_calls_match_the_sdk_signature(self):
+        """chat/stream_chat must call google-genai with arguments its real methods accept."""
+        import inspect
+
+        from google.genai.models import AsyncModels
+
+        provider, mock_client, _ = _make_provider()
+        mock_response = MagicMock()
+        mock_response.text = "ok"
+        mock_client.aio.models.generate_content = AsyncMock(return_value=mock_response)
+
+        async def _stream():
+            yield mock_response
+
+        mock_client.aio.models.generate_content_stream = AsyncMock(return_value=_stream())
+        msgs = [{"role": "user", "content": "Hi"}]
+        await provider.chat(messages=msgs, model="gemini-2.0-flash", max_tokens=50, temperature=0.2)
+        async for _ in provider.stream_chat(messages=msgs, model="gemini-2.0-flash", max_tokens=50):
+            pass
+        for real, mock in [
+            (AsyncModels.generate_content, mock_client.aio.models.generate_content),
+            (AsyncModels.generate_content_stream, mock_client.aio.models.generate_content_stream),
+        ]:
+            inspect.signature(real).bind(None, **mock.call_args.kwargs)  # TypeError if rejected
 
     async def test_chat_response_without_text_attr_uses_str(self):
         provider, mock_client, _ = _make_provider()

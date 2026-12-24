@@ -190,11 +190,9 @@ class TestScanGemini:
         mock_model = MagicMock()
         mock_model.name = "models/gemini-1.5-pro"
 
-        mock_models_response = MagicMock()
-        mock_models_response.models = [mock_model]
-
+        # client.models.list() returns a Pager: iterable, with no .models attribute
         mock_client = MagicMock()
-        mock_client.models.list.return_value = mock_models_response
+        mock_client.models.list.return_value = iter([mock_model])
 
         mock_genai = MagicMock()
         mock_genai.Client.return_value = mock_client

@@ -3,7 +3,7 @@ Gemini Provider
 Google Gemini API 통합 (최신 SDK: google-genai 사용)
 """
 
-from typing import AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 # 선택적 의존성
 try:
@@ -41,6 +41,16 @@ from beanllm.utils.resilience.retry import retry
 from .base_provider import BaseLLMProvider, LLMResponse
 
 logger = get_logger(__name__)
+
+
+def _generation_config(max_output_tokens: Optional[int], temperature: Optional[float]) -> Any:
+    """Generation settings go in `config` (google-genai); the SDK rejects them as keyword arguments."""
+    config: Dict[str, Any] = {}
+    if max_output_tokens is not None:
+        config["max_output_tokens"] = max_output_tokens
+    if temperature is not None:
+        config["temperature"] = temperature
+    return config
 
 
 class GeminiProvider(BaseLLMProvider):
@@ -81,7 +91,7 @@ class GeminiProvider(BaseLLMProvider):
 
         try:
             # 메시지를 contents 형식으로 변환
-            contents = []
+            contents: List[Any] = []
             if system:
                 contents.append(system)
 
@@ -100,8 +110,7 @@ class GeminiProvider(BaseLLMProvider):
             async for chunk in await self.client.aio.models.generate_content_stream(
                 model=model or self.default_model,
                 contents=contents,
-                max_output_tokens=max_output_tokens,
-                temperature=temperature_param,
+                config=_generation_config(max_output_tokens, temperature_param),
             ):
                 if hasattr(chunk, "text") and chunk.text:
                     yield chunk.text
@@ -124,7 +133,7 @@ class GeminiProvider(BaseLLMProvider):
         # Rate Limiting (분산 또는 인메모리)
         await self._acquire_rate_limit(f"gemini:{model or self.default_model}", cost=1.0)
 
-        contents = []
+        contents: List[Any] = []
         if system:
             contents.append(system)
 
@@ -143,8 +152,7 @@ class GeminiProvider(BaseLLMProvider):
             self.client.aio.models.generate_content,
             model=model or self.default_model,
             contents=contents,
-            max_output_tokens=max_output_tokens,
-            temperature=temperature_param,
+            config=_generation_config(max_output_tokens, temperature_param),
         )
 
         return LLMResponse(
@@ -181,7 +189,7 @@ class GeminiProvider(BaseLLMProvider):
         try:
             response = await self.client.aio.models.generate_content(
                 model=self.default_model,
-                contents=["test"],
+                contents="test",
             )
             return hasattr(response, "text") and response.text is not None
         except Exception as e:

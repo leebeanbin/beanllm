@@ -167,9 +167,11 @@ class ModelScanner:
             models_response = client.models.list()
 
             models = []
-            for model in models_response.models:
+            for model in models_response:  # a Pager: iterating it walks every page
+                if not model.name:
+                    continue
                 # "models/gemini-2.5-flash" → "gemini-2.5-flash"
-                model_id = model.name.split("/")[-1] if "/" in model.name else model.name
+                model_id = model.name.split("/")[-1]
 
                 models.append(
                     ScannedModel(
