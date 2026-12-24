@@ -13,7 +13,9 @@ Note: 이 모듈은 backward compatibility를 위해 모든 클래스를 re-expo
 - beanllm.utils.resilience.error_tracker - Error Tracking
 """
 
+import concurrent.futures
 import signal
+import threading
 from functools import wraps
 from typing import Any, Callable, Dict, Optional
 
@@ -197,6 +199,41 @@ def with_error_handling(
 # ===== Timeout Handler =====
 
 
+def _can_use_alarm() -> bool:
+    """SIGALRM exists only on Unix, and signal handlers can only be set from the main thread."""
+    return hasattr(signal, "SIGALRM") and threading.current_thread() is threading.main_thread()
+
+
+def _call_with_alarm(func: Callable, seconds: float, args: tuple, kwargs: dict) -> Any:
+    def timeout_handler(signum, frame):
+        raise TimeoutError(f"Function timed out after {seconds}s")
+
+    old_handler = signal.signal(signal.SIGALRM, timeout_handler)
+    signal.setitimer(
+        signal.ITIMER_REAL, seconds
+    )  # float seconds (alarm() truncated 0.5 to 0 = never)
+    try:
+        return func(*args, **kwargs)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old_handler)
+
+
+def _call_with_worker(func: Callable, seconds: float, args: tuple, kwargs: dict) -> Any:
+    """Windows / non-main threads: run in a worker and stop waiting at the deadline.
+
+    The worker cannot be killed, so it may keep running in the background after the timeout.
+    """
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(func, *args, **kwargs)
+    try:
+        return future.result(timeout=seconds)
+    except concurrent.futures.TimeoutError:
+        raise TimeoutError(f"Function timed out after {seconds}s") from None
+    finally:
+        executor.shutdown(wait=False)
+
+
 def timeout(seconds: float):
     """
     타임아웃 데코레이터
@@ -210,20 +247,9 @@ def timeout(seconds: float):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
-            def timeout_handler(signum, frame):
-                raise TimeoutError(f"Function timed out after {seconds}s")
-
-            # Set alarm
-            old_handler = signal.signal(signal.SIGALRM, timeout_handler)
-            signal.alarm(int(seconds))
-
-            try:
-                result = func(*args, **kwargs)
-            finally:
-                signal.alarm(0)
-                signal.signal(signal.SIGALRM, old_handler)
-
-            return result
+            if _can_use_alarm():
+                return _call_with_alarm(func, seconds, args, kwargs)
+            return _call_with_worker(func, seconds, args, kwargs)
 
         return wrapper
 

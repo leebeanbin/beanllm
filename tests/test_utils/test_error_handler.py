@@ -2,14 +2,14 @@
 Error Handler 테스트 - 에러 처리 유틸리티 테스트
 """
 
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 
+from beanllm.utils.exceptions import TimeoutError as BeanTimeoutError  # what timeout() raises
 from beanllm.utils.integration.error_handling import (
     CircuitBreaker,
     CircuitBreakerConfig,
-    CircuitBreakerError,
     CircuitState,
     ErrorHandler,
     ErrorHandlerConfig,
@@ -18,7 +18,6 @@ from beanllm.utils.integration.error_handling import (
     MaxRetriesExceededError,
     RateLimitConfig,
     RateLimiter,
-    RateLimitError,
     RetryConfig,
     RetryHandler,
     RetryStrategy,
@@ -462,7 +461,6 @@ class TestTimeout:
         """타임아웃 발생 테스트"""
         import signal
         import sys
-        import time
 
         # signal.SIGALRM은 Unix에서만 작동하므로 Windows에서는 스킵
         if sys.platform == "win32":
@@ -483,3 +481,42 @@ class TestTimeout:
         # with_error_handling은 재시도 후 MaxRetriesExceededError를 발생시킬 수 있음
         with pytest.raises((ValueError, MaxRetriesExceededError)):
             failing_func()
+
+
+class TestTimeoutPortable:
+    """timeout() without SIGALRM (Windows, non-main threads) and with fractional seconds."""
+
+    def test_worker_fallback_returns_value(self):
+        with patch("beanllm.utils.integration.error_handling._can_use_alarm", return_value=False):
+
+            @timeout(1.0)
+            def fast():
+                return "ok"
+
+            assert fast() == "ok"
+
+    def test_worker_fallback_times_out(self):
+        import time
+
+        with patch("beanllm.utils.integration.error_handling._can_use_alarm", return_value=False):
+
+            @timeout(0.1)
+            def slow():
+                time.sleep(1)
+
+            with pytest.raises(BeanTimeoutError):
+                slow()
+
+    def test_fractional_seconds_with_alarm(self):
+        import signal
+        import time
+
+        if not hasattr(signal, "SIGALRM"):
+            pytest.skip("SIGALRM not available on this platform")
+
+        @timeout(0.2)  # alarm(int(0.2)) was alarm(0): no timeout at all
+        def slow():
+            time.sleep(2)
+
+        with pytest.raises(BeanTimeoutError):
+            slow()
