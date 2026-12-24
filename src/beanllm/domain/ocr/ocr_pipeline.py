@@ -134,7 +134,7 @@ def run_recognize_pipeline(
         language=raw_result.get("language", config.language),
         confidence=raw_result["confidence"],
         engine=config.engine,
-        processing_time=time.time() - start_time,
+        processing_time=time.perf_counter() - start_time,
         metadata=raw_result.get("metadata", {}),
     )
 

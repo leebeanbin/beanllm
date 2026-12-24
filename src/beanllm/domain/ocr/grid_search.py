@@ -142,7 +142,7 @@ class GridSearchTuner:
             config = self._params_to_config(params)
 
             # OCR 실행
-            start_time = time.time()
+            start_time = time.perf_counter()
             original_config = self.ocr.config
             self.ocr.config = config
 
@@ -154,7 +154,7 @@ class GridSearchTuner:
             finally:
                 self.ocr.config = original_config
 
-            processing_time = time.time() - start_time
+            processing_time = time.perf_counter() - start_time
 
             # 결과 저장
             result_dict = {

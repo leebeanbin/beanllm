@@ -125,7 +125,7 @@ class OCRExperiment:
 
         for label, config in zip(labels, configs):
             logger.info(f"Running experiment: {label}")
-            start_time = time.time()
+            start_time = time.perf_counter()
 
             # OCR 실행 (config 임시 교체)
             original_config = self.ocr.config
@@ -136,7 +136,7 @@ class OCRExperiment:
             finally:
                 self.ocr.config = original_config
 
-            processing_time = time.time() - start_time
+            processing_time = time.perf_counter() - start_time
 
             # 결과 정리
             results.append(

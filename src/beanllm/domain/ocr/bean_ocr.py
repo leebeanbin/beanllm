@@ -181,7 +181,7 @@ class beanOCR(AsyncHelperMixin):
         """
         import asyncio
 
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         # 이미지 경로 또는 해시 생성 (캐싱 및 락용)
         image_path_str = None
