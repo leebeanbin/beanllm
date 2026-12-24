@@ -3,10 +3,9 @@ CLI 테스트 - beanllm CLI 명령어 테스트
 """
 
 import json
-import subprocess
 import sys
 from io import StringIO
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -220,26 +219,32 @@ class TestCLIErrorHandling:
 class TestCLIIntegration:
     """CLI 통합 테스트"""
 
-    def test_cli_main_without_args(self):
-        """인자 없이 main 호출 테스트"""
-        try:
-            from beanllm.utils.cli.cli import main
-        except ImportError:
-            from src.beanllm.utils.cli.cli import main
+    @pytest.mark.parametrize(
+        "argv, theme",
+        [
+            (["beanllm"], "dark"),
+            (["beanllm", "--theme", "light"], "light"),
+            (["beanllm", "--theme=light"], "light"),
+        ],
+    )
+    def test_cli_main_without_command_starts_tui(self, argv, theme):
+        """명령 없이 실행하면 대화형 TUI를 지정한 테마로 띄운다 (stdin을 읽지 않도록 TUI는 대체)"""
+        from beanllm.utils.cli.cli import main
 
-        # sys.argv 백업
-        original_argv = sys.argv.copy()
-        try:
-            sys.argv = ["beanllm"]
-            # 도움말이 출력되어야 함
-            output = StringIO()
-            with patch("sys.stdout", output):
-                main()
-                output_str = output.getvalue()
-                # 도움말 또는 명령어 목록이 출력되어야 함
-                assert len(output_str) > 0 or True  # 출력이 있거나 없어도 정상
-        finally:
-            sys.argv = original_argv
+        started = []
+
+        async def fake_tui():
+            started.append(True)
+
+        with (
+            patch.object(sys, "argv", argv),
+            patch("beanllm.ui.interactive.tui.run_interactive_tui", fake_tui),
+            patch("beanllm.ui.interactive.themes.set_theme") as set_theme,
+        ):
+            main()
+
+        set_theme.assert_called_once_with(theme)
+        assert started == [True]
 
     def test_cli_main_with_list(self):
         """list 명령어로 main 호출 테스트"""
