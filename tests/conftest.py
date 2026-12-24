@@ -12,7 +12,11 @@ import pytest
 # 테스트 환경 변수 설정
 os.environ.setdefault("PYTEST", "true")
 # Allow tmp directories for file-based tests
-os.environ.setdefault("BEANLLM_ALLOWED_DIRS", "/,/tmp,/var,/private/var,/Users")
+# (+ the OS temp dir: on Windows "/" resolves to the checkout's drive, while pytest's tmp_path is under C:\\...\\Temp)
+os.environ.setdefault(
+    "BEANLLM_ALLOWED_DIRS",
+    ",".join(["/", "/tmp", "/var", "/private/var", "/Users", tempfile.gettempdir()]),
+)
 
 
 @pytest.fixture

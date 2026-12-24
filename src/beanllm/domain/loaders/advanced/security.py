@@ -120,8 +120,9 @@ def validate_file_path(
             )
 
         # 허용된 디렉토리 확인
+        # compare whole path components: a string prefix let /data/app2 through when /data/app was allowed
         allowed = any(
-            str(path).startswith(str(allowed_dir.resolve())) for allowed_dir in ALLOWED_DIRECTORIES
+            path.is_relative_to(allowed_dir.resolve()) for allowed_dir in ALLOWED_DIRECTORIES
         )
 
         if not allowed:
