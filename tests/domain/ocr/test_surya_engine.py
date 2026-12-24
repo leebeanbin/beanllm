@@ -21,6 +21,19 @@ except ImportError:
 
 skip_without_surya = pytest.mark.skipif(not HAS_SURYA, reason="surya-ocr/torch not installed")
 
+# SuryaEngine uses the pre-0.5 API (surya.detection.batch_detection); newer surya-ocr removed it.
+try:
+    from surya.detection import batch_detection  # noqa: F401
+
+    HAS_SURYA_LEGACY_API = True
+except ImportError:
+    HAS_SURYA_LEGACY_API = False
+
+skip_without_surya_legacy_api = pytest.mark.skipif(
+    not HAS_SURYA_LEGACY_API,
+    reason="installed surya-ocr is newer than the API SuryaEngine supports",
+)
+
 
 class TestSuryaEngineImport:
     """SuryaEngine import 테스트"""
@@ -90,6 +103,7 @@ class TestSuryaEngineIntegration:
 # 실제 OCR 테스트 (매우 느림, 대용량 모델 다운로드 필요)
 @pytest.mark.slow
 @skip_without_surya
+@skip_without_surya_legacy_api
 class TestSuryaEngineRealOCR:
     """실제 OCR 기능 테스트 (매우 느림, optional)"""
 

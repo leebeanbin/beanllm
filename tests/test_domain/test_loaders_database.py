@@ -909,6 +909,13 @@ class TestPostgreSQLLoaderLoad:
         assert conn1 is conn2
 
 
+def _fake_asyncpg(conn):
+    """asyncpg stand-in: asyncpg is an optional extra (db), not installed in CI's dev,all."""
+    mod = MagicMock()
+    mod.connect = AsyncMock(return_value=conn)
+    return mod
+
+
 class TestPostgreSQLLoaderAload:
     """PostgreSQLLoader.aload() 비동기 테스트"""
 
@@ -931,7 +938,7 @@ class TestPostgreSQLLoaderAload:
         mock_conn = AsyncMock()
         mock_conn.fetch.return_value = []
 
-        with patch("asyncpg.connect", return_value=mock_conn):
+        with patch.dict("sys.modules", {"asyncpg": _fake_asyncpg(mock_conn)}):
             loader = PostgreSQLLoader(
                 connection_string="postgresql://localhost/db",
                 query="SELECT * FROM empty_table",
@@ -947,7 +954,7 @@ class TestPostgreSQLLoaderAload:
         mock_conn = AsyncMock()
         mock_conn.fetch.return_value = [mock_row]
 
-        with patch("asyncpg.connect", return_value=mock_conn):
+        with patch.dict("sys.modules", {"asyncpg": _fake_asyncpg(mock_conn)}):
             loader = PostgreSQLLoader(
                 connection_string="postgresql://localhost/db",
                 query="SELECT title, body FROM articles",

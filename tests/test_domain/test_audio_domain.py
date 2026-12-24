@@ -200,7 +200,11 @@ class TestBeanSTTCreateEngine:
 
     def test_whisper_import_error(self):
         stt = self._make_stt()
-        with patch.dict("sys.modules", {"transformers": None, "torch": None}):
+        # HAS_WHISPER is computed once when the engine module is first imported, so hiding
+        # transformers from sys.modules does nothing if an earlier test already imported it
+        import beanllm.domain.audio.engines.whisper_engine as whisper_engine
+
+        with patch.object(whisper_engine, "HAS_WHISPER", False):
             with pytest.raises(ImportError, match="transformers"):
                 stt._create_engine("whisper-v3-turbo")
 

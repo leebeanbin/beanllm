@@ -8,7 +8,16 @@ Note: opencv-python이 설치되지 않은 경우 대부분의 테스트는 skip
 import numpy as np
 import pytest
 
-from beanllm.domain.ocr.models import OCRConfig
+# private steps take their own config (OCRConfig.*_config) since the per-step settings refactor
+from beanllm.domain.ocr.models import (
+    BinarizeConfig,
+    ContrastConfig,
+    DenoiseConfig,
+    DeskewConfig,
+    OCRConfig,
+    ResizeConfig,
+    SharpenConfig,
+)
 
 # opencv-python 설치 여부 체크
 try:
@@ -184,7 +193,7 @@ class TestImagePreprocessor:
         # Grayscale 이미지
         image = np.random.randint(0, 255, (100, 100), dtype=np.uint8)
 
-        result = preprocessor._denoise(image)
+        result = preprocessor._denoise(image, DenoiseConfig())
 
         assert result.shape == (100, 100)
         assert result.dtype == np.uint8
@@ -196,7 +205,7 @@ class TestImagePreprocessor:
         # Grayscale 이미지
         image = np.ones((100, 100), dtype=np.uint8) * 128
 
-        result = preprocessor._adjust_contrast(image)
+        result = preprocessor._adjust_contrast(image, ContrastConfig())
 
         assert result.shape == (100, 100)
         assert result.dtype == np.uint8
@@ -208,7 +217,7 @@ class TestImagePreprocessor:
         # Grayscale 이미지
         image = np.random.randint(0, 255, (100, 100), dtype=np.uint8)
 
-        result = preprocessor._binarize(image)
+        result = preprocessor._binarize(image, BinarizeConfig())
 
         assert result.shape == (100, 100)
         assert result.dtype == np.uint8
@@ -222,7 +231,7 @@ class TestImagePreprocessor:
         # Grayscale 이미지
         image = np.random.randint(0, 255, (100, 100), dtype=np.uint8)
 
-        result = preprocessor._sharpen(image)
+        result = preprocessor._sharpen(image, SharpenConfig())
 
         assert result.shape == (100, 100)
         assert result.dtype == np.uint8
@@ -234,7 +243,7 @@ class TestImagePreprocessor:
         # 큰 이미지
         image = np.random.randint(0, 255, (200, 300), dtype=np.uint8)
 
-        result = preprocessor._resize(image, max_size=100)
+        result = preprocessor._resize(image, ResizeConfig(max_size=100))
 
         # 최대 차원이 100 이하여야 함
         max_dim = max(result.shape[:2])
@@ -252,7 +261,7 @@ class TestImagePreprocessor:
         # 작은 이미지
         image = np.random.randint(0, 255, (50, 50), dtype=np.uint8)
 
-        result = preprocessor._resize(image, max_size=100)
+        result = preprocessor._resize(image, ResizeConfig(max_size=100))
 
         # 크기가 그대로여야 함
         assert result.shape == (50, 50)
@@ -265,7 +274,7 @@ class TestImagePreprocessor:
         image = np.zeros((100, 200), dtype=np.uint8)
         image[40:60, 50:150] = 255  # 흰색 직사각형
 
-        result = preprocessor._deskew(image)
+        result = preprocessor._deskew(image, DeskewConfig())
 
         # 결과가 같은 크기여야 함
         assert result.shape == (100, 200)
