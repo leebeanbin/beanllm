@@ -63,7 +63,7 @@ class EvaluatorFacade(AsyncHelperMixin):
         # 동기 메서드이지만 내부적으로는 비동기 사용
         try:
             # 이미 이벤트 루프가 실행 중인지 확인
-            loop = asyncio.get_running_loop()
+            asyncio.get_running_loop()
             # 이미 루프가 있으면 에러 - async 버전 사용 필요
             raise RuntimeError("Already in async context. Use evaluate_async() instead.")
         except RuntimeError as e:
@@ -104,7 +104,7 @@ class EvaluatorFacade(AsyncHelperMixin):
         # 동기 메서드이지만 내부적으로는 비동기 사용
         try:
             # 이미 이벤트 루프가 실행 중인지 확인
-            loop = asyncio.get_running_loop()
+            asyncio.get_running_loop()
             # 이미 루프가 있으면 에러 - async 버전 사용 필요
             raise RuntimeError("Already in async context. Use batch_evaluate_async() instead.")
         except RuntimeError as e:

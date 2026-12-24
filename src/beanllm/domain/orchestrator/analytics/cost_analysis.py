@@ -46,7 +46,6 @@ class CostAnalyzer:
             if state.status != NodeStatus.COMPLETED:
                 continue
 
-            agent_id = state.metadata.get("agent_id", "default")
             model = state.metadata.get("model", "default")
 
             # Get cost rate

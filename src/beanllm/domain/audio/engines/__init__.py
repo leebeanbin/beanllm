@@ -16,7 +16,7 @@ __all__ = ["BaseSTTEngine"]
 
 # Whisper V3 Turbo 엔진 (optional dependency)
 try:
-    from .whisper_engine import WhisperEngine
+    from .whisper_engine import WhisperEngine  # noqa: F401 - availability check
 
     __all__.append("WhisperEngine")
 except ImportError:
@@ -24,7 +24,7 @@ except ImportError:
 
 # Distil-Whisper 엔진 (optional dependency)
 try:
-    from .distil_whisper_engine import DistilWhisperEngine
+    from .distil_whisper_engine import DistilWhisperEngine  # noqa: F401 - availability check
 
     __all__.append("DistilWhisperEngine")
 except ImportError:
@@ -32,7 +32,7 @@ except ImportError:
 
 # NVIDIA Parakeet 엔진 (optional dependency)
 try:
-    from .parakeet_engine import ParakeetEngine
+    from .parakeet_engine import ParakeetEngine  # noqa: F401 - availability check
 
     __all__.append("ParakeetEngine")
 except ImportError:
@@ -40,7 +40,7 @@ except ImportError:
 
 # Canary 엔진 (optional dependency)
 try:
-    from .canary_engine import CanaryEngine
+    from .canary_engine import CanaryEngine  # noqa: F401 - availability check
 
     __all__.append("CanaryEngine")
 except ImportError:
@@ -48,7 +48,7 @@ except ImportError:
 
 # Moonshine 엔진 (optional dependency)
 try:
-    from .moonshine_engine import MoonshineEngine
+    from .moonshine_engine import MoonshineEngine  # noqa: F401 - availability check
 
     __all__.append("MoonshineEngine")
 except ImportError:

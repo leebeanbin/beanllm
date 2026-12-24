@@ -58,7 +58,7 @@ class PDFPlumberEngine(BasePDFEngine):
     def _check_dependencies(self) -> None:
         """pdfplumber 라이브러리 확인"""
         try:
-            import pdfplumber
+            import pdfplumber  # noqa: F401 - availability check
         except ImportError:
             raise ImportError(
                 "pdfplumber is required for PDFPlumberEngine. "

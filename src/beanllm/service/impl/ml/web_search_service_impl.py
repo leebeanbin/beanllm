@@ -8,7 +8,7 @@ SOLID 원칙:
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, Dict, List, Union, cast
 
 from beanllm.domain.web_search import (
     BingSearch,
@@ -52,9 +52,9 @@ class WebSearchServiceImpl(IWebSearchService):
     @with_distributed_features(
         pipeline_type="web_search",
         enable_rate_limiting=True,
-        rate_limit_key=lambda self,
-        args,
-        kwargs: f"web_search:{(args[0].engine or 'duckduckgo') if args else 'web_search'}",
+        rate_limit_key=lambda self, args, kwargs: (
+            f"web_search:{(args[0].engine or 'duckduckgo') if args else 'web_search'}"
+        ),
     )
     async def search(self, request: WebSearchRequest) -> WebSearchResponse:
         """

@@ -22,15 +22,6 @@ import warnings
 from types import ModuleType
 from typing import Dict, List, Optional
 
-tiktoken: Optional[ModuleType] = None
-try:
-    import tiktoken as _tiktoken
-
-    tiktoken = _tiktoken
-    TIKTOKEN_AVAILABLE = True
-except ImportError:
-    TIKTOKEN_AVAILABLE = False
-
 # Re-export pricing symbols for backward compatibility (e.g. from beanllm.utils.token_counter import ModelPricing)
 from beanllm.utils.token_pricing import (
     CostEstimate,
@@ -41,6 +32,16 @@ from beanllm.utils.token_pricing import (
     get_cheapest_model,
     get_context_window,
 )
+
+tiktoken: Optional[ModuleType] = None
+try:
+    import tiktoken as _tiktoken
+
+    tiktoken = _tiktoken
+    TIKTOKEN_AVAILABLE = True
+except ImportError:
+    TIKTOKEN_AVAILABLE = False
+
 
 __all__ = [
     "TokenCounter",

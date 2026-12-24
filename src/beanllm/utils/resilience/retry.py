@@ -225,7 +225,6 @@ def retry(
 
             @wraps(func)
             async def asyncgen_wrapper(*args: Any, **kwargs: Any) -> AsyncGenerator[Any, None]:
-                last_exc: Optional[BaseException] = None
                 for attempt in range(1, max_retries + 1):
                     try:
                         async for item in func(*args, **kwargs):
@@ -234,7 +233,6 @@ def retry(
                     except asyncio.CancelledError:
                         raise  # 취소는 재시도 불가 — 즉시 전파
                     except Exception as e:
-                        last_exc = e
                         if not isinstance(e, retry_on):
                             raise
                         if attempt >= max_retries:

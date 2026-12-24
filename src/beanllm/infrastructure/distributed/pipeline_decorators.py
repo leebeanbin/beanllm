@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
-from typing import Any, Callable, List, Optional, TypeVar, Union, cast
+from typing import Any, Callable, Optional, TypeVar, Union, cast
 
 from beanllm.infrastructure.distributed.cache_wrapper import SyncCacheWrapper
 from beanllm.infrastructure.distributed.config import get_distributed_config

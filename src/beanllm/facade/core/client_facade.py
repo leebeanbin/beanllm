@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, List, Optional, cast
 from beanllm.dto.response.core.chat_response import ChatResponse
 from beanllm.facade.base import FacadeBase
 from beanllm.infrastructure.registry import get_model_registry
-from beanllm.utils.constants import DEFAULT_TEMPERATURE
 from beanllm.utils.logging import get_logger
 
 logger = get_logger(__name__)

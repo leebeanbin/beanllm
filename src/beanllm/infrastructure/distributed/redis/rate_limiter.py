@@ -184,8 +184,6 @@ class RedisRateLimiter(RateLimiterInterface):
 
     def get_status(self, key: str) -> Dict[str, Any]:
         """현재 상태 조회"""
-        rate_limit_key = f"rate_limit:{key}"
-
         # 동기적으로 조회 (비동기 클라이언트이므로 await 필요)
         # 여기서는 간단히 키 존재 여부만 확인
         return {

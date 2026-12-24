@@ -54,7 +54,7 @@ class LangGraphBridge:
             import operator
             from typing import Annotated, TypedDict
 
-            from langgraph.graph import MessagesState
+            from langgraph.graph import MessagesState  # noqa: F401 - availability check
         except ImportError:
             raise ImportError(
                 "langgraph is required for LangGraphBridge. Install it with: pip install langgraph"

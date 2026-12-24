@@ -402,7 +402,7 @@ def profile_rag_pipeline(
     profiler = Profiler()
 
     profiler.start("total")
-    result = rag_fn(query)
+    rag_fn(query)
     profiler.end("total")
 
     return profiler.get_result()

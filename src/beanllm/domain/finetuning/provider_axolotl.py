@@ -102,7 +102,7 @@ class AxolotlProvider(BaseFineTuningProvider):
     def _check_dependencies(self) -> None:
         """의존성 확인"""
         try:
-            import axolotl
+            import axolotl  # noqa: F401 - availability check
         except ImportError:
             logger.warning("axolotl not installed. Install it with: pip install axolotl-core")
 

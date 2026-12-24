@@ -9,7 +9,6 @@ from typing import (
     Any,
     AsyncContextManager,
     AsyncGenerator,
-    AsyncIterator,
     Dict,
     Generic,
     Optional,

@@ -20,7 +20,7 @@ __all__ = ["BaseOCREngine"]
 
 # PaddleOCR 엔진 (optional dependency)
 try:
-    from .paddleocr_engine import PaddleOCREngine
+    from .paddleocr_engine import PaddleOCREngine as PaddleOCREngine
 
     __all__.append("PaddleOCREngine")
 except ImportError:
@@ -28,7 +28,7 @@ except ImportError:
 
 # EasyOCR 엔진 (optional dependency)
 try:
-    from .easyocr_engine import EasyOCREngine
+    from .easyocr_engine import EasyOCREngine as EasyOCREngine
 
     __all__.append("EasyOCREngine")
 except ImportError:
@@ -36,7 +36,7 @@ except ImportError:
 
 # Tesseract 엔진 (optional dependency)
 try:
-    from .tesseract_engine import TesseractEngine
+    from .tesseract_engine import TesseractEngine as TesseractEngine
 
     __all__.append("TesseractEngine")
 except ImportError:
@@ -44,7 +44,7 @@ except ImportError:
 
 # TrOCR 엔진 (optional dependency)
 try:
-    from .trocr_engine import TrOCREngine
+    from .trocr_engine import TrOCREngine as TrOCREngine
 
     __all__.append("TrOCREngine")
 except ImportError:
@@ -52,7 +52,7 @@ except ImportError:
 
 # Nougat 엔진 (optional dependency)
 try:
-    from .nougat_engine import NougatEngine
+    from .nougat_engine import NougatEngine as NougatEngine
 
     __all__.append("NougatEngine")
 except ImportError:
@@ -60,7 +60,7 @@ except ImportError:
 
 # Surya 엔진 (optional dependency)
 try:
-    from .surya_engine import SuryaEngine
+    from .surya_engine import SuryaEngine as SuryaEngine
 
     __all__.append("SuryaEngine")
 except ImportError:
@@ -68,7 +68,7 @@ except ImportError:
 
 # Cloud OCR 엔진 (optional dependency)
 try:
-    from .cloud_engine import CloudOCREngine
+    from .cloud_engine import CloudOCREngine as CloudOCREngine
 
     __all__.append("CloudOCREngine")
 except ImportError:
@@ -76,7 +76,7 @@ except ImportError:
 
 # Qwen2.5-VL 엔진 (optional dependency)
 try:
-    from .qwen2vl_engine import Qwen2VLEngine
+    from .qwen2vl_engine import Qwen2VLEngine as Qwen2VLEngine
 
     __all__.append("Qwen2VLEngine")
 except ImportError:
@@ -84,7 +84,7 @@ except ImportError:
 
 # MiniCPM-o 엔진 (optional dependency)
 try:
-    from .minicpm_engine import MiniCPMEngine
+    from .minicpm_engine import MiniCPMEngine as MiniCPMEngine
 
     __all__.append("MiniCPMEngine")
 except ImportError:
@@ -92,7 +92,7 @@ except ImportError:
 
 # DeepSeek-OCR 엔진 (optional dependency)
 try:
-    from .deepseek_ocr_engine import DeepSeekOCREngine
+    from .deepseek_ocr_engine import DeepSeekOCREngine as DeepSeekOCREngine
 
     __all__.append("DeepSeekOCREngine")
 except ImportError:

@@ -133,8 +133,7 @@ class SemanticTextSplitter(BaseTextSplitter):
             self._chunker = semchunk.chunkerify(self.model_name, chunk_size=self.semchunk_size)
         except ImportError:
             raise ImportError(
-                "semchunk is required when use_semchunk=True. "
-                "Install it with: pip install semchunk"
+                "semchunk is required when use_semchunk=True. Install it with: pip install semchunk"
             )
 
     def _get_sentence_embeddings(self, sentences: List[str]) -> List[List[float]]:

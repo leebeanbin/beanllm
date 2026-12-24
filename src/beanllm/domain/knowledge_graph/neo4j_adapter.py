@@ -14,9 +14,7 @@ Clean Architecture: 외부 DB 연동은 Infrastructure 레이어에 속합니다
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from beanllm.infrastructure.knowledge_graph.neo4j_adapter import (
-        Neo4jAdapter as _Neo4jAdapter,
-    )
+    pass
 
 
 def __getattr__(name: str) -> Any:

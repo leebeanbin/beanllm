@@ -12,7 +12,7 @@ import time
 from abc import ABC
 from collections import OrderedDict
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from beanllm.domain.web_search.security import validate_url
 from beanllm.domain.web_search.types import SearchResponse
@@ -135,9 +135,9 @@ class BaseSearchEngine(ABC):
 
 
 # Re-exports from implementation modules
-from beanllm.domain.web_search.engine_bing import BingSearch
-from beanllm.domain.web_search.engine_duckduckgo import DuckDuckGoSearch
-from beanllm.domain.web_search.engine_google import GoogleSearch
+from beanllm.domain.web_search.engine_bing import BingSearch  # noqa: E402 - after the base classes (circular)
+from beanllm.domain.web_search.engine_duckduckgo import DuckDuckGoSearch  # noqa: E402 - after the base classes (circular)
+from beanllm.domain.web_search.engine_google import GoogleSearch  # noqa: E402 - after the base classes (circular)
 
 __all__ = [
     "SearchEngine",

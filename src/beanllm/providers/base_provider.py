@@ -357,7 +357,7 @@ class BaseLLMProvider(ABC):
             return await self._circuit_breaker.async_call(func, *args, **kwargs)
         except CircuitBreakerError:
             self._logger.warning(
-                f"{self.name} circuit breaker OPEN — " f"state: {self._circuit_breaker.get_state()}"
+                f"{self.name} circuit breaker OPEN — state: {self._circuit_breaker.get_state()}"
             )
             raise
 

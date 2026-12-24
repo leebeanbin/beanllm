@@ -81,8 +81,8 @@ class DoclingEngine(BasePDFEngine):
     def _check_dependencies(self) -> None:
         """의존성 확인"""
         try:
-            import torch
-            from PIL import Image
+            import torch  # noqa: F401 - availability check
+            from PIL import Image  # noqa: F401 - availability check
         except ImportError:
             raise ImportError(
                 "torch and pillow are required for Docling engine. "
@@ -156,7 +156,6 @@ class DoclingEngine(BasePDFEngine):
         # 설정 추출
         extract_tables = config.get("extract_tables", True)
         extract_images = config.get("extract_images", False)
-        do_ocr = config.get("do_ocr", True)
 
         try:
             # NOTE: 실제 Docling API에 맞춰 구현 필요

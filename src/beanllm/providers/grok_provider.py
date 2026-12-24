@@ -39,8 +39,7 @@ class GrokProvider(BaseLLMProvider):
 
         if AsyncOpenAI is None:
             raise ImportError(
-                "openai package is required for GrokProvider. "
-                "Install it with: pip install openai"
+                "openai package is required for GrokProvider. Install it with: pip install openai"
             )
 
         api_key = EnvConfig.XAI_API_KEY

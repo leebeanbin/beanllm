@@ -154,8 +154,6 @@ class Recommender:
 
         for component_name, percentage in breakdown.items():
             if percentage > 40:
-                metrics = profile_result.components[component_name]
-
                 if "embedding" in component_name.lower():
                     recommendations.append(
                         Recommendation(

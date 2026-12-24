@@ -9,16 +9,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable, Dict, List, Optional
 
-
-def get_logger(name: str) -> logging.Logger:
-    try:
-        from beanllm.utils.logging import get_logger as _get_logger
-
-        return _get_logger(name)
-    except ImportError:
-        return logging.getLogger(name)
-
-
 from beanllm.domain.rag_debug.experiment_feedback import (
     ChunkFeedback,
 )
@@ -43,6 +33,16 @@ from beanllm.domain.rag_debug.experiment_runner import (
 from beanllm.domain.rag_debug.experiment_runner import (
     run_experiment as _run_experiment_impl,
 )
+
+
+def get_logger(name: str) -> logging.Logger:
+    try:
+        from beanllm.utils.logging import get_logger as _get_logger
+
+        return _get_logger(name)
+    except ImportError:
+        return logging.getLogger(name)
+
 
 logger = get_logger(__name__)
 

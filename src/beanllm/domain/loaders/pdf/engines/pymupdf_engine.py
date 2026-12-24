@@ -58,7 +58,7 @@ class PyMuPDFEngine(BasePDFEngine):
     def _check_dependencies(self) -> None:
         """PyMuPDF 라이브러리 확인"""
         try:
-            import fitz  # PyMuPDF
+            import fitz  # PyMuPDF  # noqa: F401 - availability check
         except ImportError:
             raise ImportError(
                 "PyMuPDF is required for PyMuPDFEngine. Install it with: pip install PyMuPDF"

@@ -5,7 +5,7 @@ PyTorch 모델 로드, 예측, 저장 및 GPU/Device 관리를 위한 래퍼 클
 """
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, Optional, Union, cast
 
 from beanllm.infrastructure.ml.base import BaseMLModel
 

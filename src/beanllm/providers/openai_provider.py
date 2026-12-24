@@ -3,7 +3,7 @@ OpenAI Provider
 OpenAI API 통합 (최신 SDK: AsyncOpenAI 사용)
 """
 
-from typing import Any, AsyncGenerator, Dict, List, Optional, cast
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 # 선택적 의존성
 try:

@@ -83,8 +83,7 @@ class MLModelFactory:
                 return "tensorflow"
 
         raise ValueError(
-            f"Cannot detect framework from path: {model_path}. "
-            "Please specify framework explicitly."
+            f"Cannot detect framework from path: {model_path}. Please specify framework explicitly."
         )
 
 

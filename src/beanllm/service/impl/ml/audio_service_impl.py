@@ -16,8 +16,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union
 
 from beanllm.domain.audio import TranscriptionResult, TTSProvider, WhisperModel
-from beanllm.dto.request.ml.audio_request import AudioRequest
-from beanllm.dto.response.ml.audio_response import AudioResponse
 from beanllm.service.audio_service import IAudioService
 from beanllm.service.impl.ml.audio_rag import AudioRAGMixin
 from beanllm.service.impl.ml.audio_transcription import AudioTranscriptionMixin

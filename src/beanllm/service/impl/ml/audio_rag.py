@@ -16,8 +16,7 @@ from beanllm.dto.response.ml.audio_response import AudioResponse
 from beanllm.utils.logging import get_logger
 
 if TYPE_CHECKING:
-    from beanllm.domain.embeddings import BaseEmbedding
-    from beanllm.service.types import VectorStoreProtocol
+    pass
 
 logger = get_logger(__name__)
 

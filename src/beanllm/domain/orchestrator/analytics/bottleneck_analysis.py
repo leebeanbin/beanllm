@@ -5,7 +5,7 @@ Bottleneck Analysis - 병목 지점 분석 모듈
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Dict, List
 
 from beanllm.domain.orchestrator.monitor_types import NodeExecutionState, NodeStatus
 

@@ -12,10 +12,9 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Dict
 
 try:
-    from rich.console import Console
+    from rich.console import Console  # noqa: F401 - availability check
     from rich.panel import Panel
     from rich.progress import Progress, SpinnerColumn, TextColumn
     from rich.table import Table

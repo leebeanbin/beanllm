@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, List, Optional, cast
 from beanllm.utils.constants import (
     DEFAULT_CHUNK_OVERLAP,
     DEFAULT_CHUNK_SIZE,
-    DEFAULT_RAG_CHUNK_OVERLAP,
-    DEFAULT_RAG_CHUNK_SIZE,
 )
 
 from .base import BaseTextSplitter

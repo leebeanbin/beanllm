@@ -3,7 +3,6 @@
 """
 
 from datetime import datetime
-from typing import Union
 
 from beanllm.domain.tools.tool_registry import register_tool
 
@@ -24,12 +23,6 @@ def calculator(operation: str, a: float, b: float) -> float:
         a: 첫 번째 숫자
         b: 두 번째 숫자
     """
-    operations = {
-        "add": lambda x: x,
-        "subtract": lambda x: x,
-        "multiply": lambda x: x,
-        "divide": lambda x: x if x != 0 else float("nan"),
-    }
     if operation == "add":
         return float(a + b)
     if operation == "subtract":

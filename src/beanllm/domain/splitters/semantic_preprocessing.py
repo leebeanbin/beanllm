@@ -5,7 +5,7 @@ Semantic Preprocessing - 텍스트 전처리 및 문장 분할
 """
 
 import re
-from typing import Callable, List, Optional
+from typing import List
 
 
 def split_into_sentences(text: str) -> List[str]:

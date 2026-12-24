@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 from beanllm.utils.logging import get_logger
 
 if TYPE_CHECKING:
-    from beanllm.domain.protocols import AgentProtocol, AgentResultProtocol
+    from beanllm.domain.protocols import AgentProtocol
 
 logger = get_logger(__name__)
 
@@ -192,8 +192,7 @@ class ParallelStrategy(CoordinationStrategy):
 
         if not successes:
             raise RuntimeError(
-                f"Parallel[{run_id}]: All {len(raw)} agents failed. "
-                f"First error: {failures[0]!r}"
+                f"Parallel[{run_id}]: All {len(raw)} agents failed. First error: {failures[0]!r}"
             ) from failures[0]
 
         answers = [r.answer for r in successes]

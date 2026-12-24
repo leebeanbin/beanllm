@@ -53,9 +53,9 @@ class AudioTTSMixin:
     @with_distributed_features(
         pipeline_type="audio",
         enable_rate_limiting=True,
-        rate_limit_key=lambda self,
-        args,
-        kwargs: f"audio:synthesize:{(self._tts_provider.value if hasattr(self._tts_provider, 'value') else str(self._tts_provider))}",
+        rate_limit_key=lambda self, args, kwargs: (
+            f"audio:synthesize:{(self._tts_provider.value if hasattr(self._tts_provider, 'value') else str(self._tts_provider))}"
+        ),
     )
     async def synthesize(self, request: AudioRequest) -> AudioResponse:
         """
@@ -134,7 +134,7 @@ class AudioTTSMixin:
             from google.cloud import texttospeech
         except ImportError:
             raise ImportError(
-                "google-cloud-texttospeech not installed. " "pip install google-cloud-texttospeech"
+                "google-cloud-texttospeech not installed. pip install google-cloud-texttospeech"
             )
 
         client = texttospeech.TextToSpeechClient()

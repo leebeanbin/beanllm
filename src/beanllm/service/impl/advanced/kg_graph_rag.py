@@ -9,7 +9,7 @@ Knowledge Graph RAG 로직 (graph_rag).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import List
 
 import networkx as nx
 

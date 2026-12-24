@@ -89,9 +89,9 @@ class MarkerEngine(MarkerCacheMixin, MarkerPostprocessingMixin, BasePDFEngine):
     def _check_dependencies(self) -> None:
         """marker-pdf 라이브러리 확인"""
         try:
-            import marker
-            from marker.convert import convert_single_pdf
-            from marker.models import load_all_models
+            import marker  # noqa: F401 - availability check
+            from marker.convert import convert_single_pdf  # noqa: F401 - availability check
+            from marker.models import load_all_models  # noqa: F401 - availability check
 
             self._marker_available = True
             logger.debug("marker-pdf library is available")
@@ -138,7 +138,7 @@ class MarkerEngine(MarkerCacheMixin, MarkerPostprocessingMixin, BasePDFEngine):
 
         try:
             from marker.convert import convert_single_pdf
-            from marker.models import load_all_models
+            from marker.models import load_all_models  # noqa: F401 - availability check
         except ImportError as e:
             raise ImportError(
                 f"Failed to import marker-pdf: {e}. Install it with: pip install marker-pdf"

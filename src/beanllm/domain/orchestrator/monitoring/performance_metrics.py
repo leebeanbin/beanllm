@@ -5,7 +5,7 @@ Performance Metrics - 성능 메트릭 모듈
 from __future__ import annotations
 
 import heapq
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 from beanllm.domain.orchestrator.monitor_types import NodeExecutionState, NodeStatus
 

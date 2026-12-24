@@ -81,8 +81,8 @@ class PDFExtractKitEngine(BasePDFEngine):
     def _check_dependencies(self) -> None:
         """의존성 확인"""
         try:
-            import torch
-            from PIL import Image
+            import torch  # noqa: F401 - availability check
+            from PIL import Image  # noqa: F401 - availability check
         except ImportError:
             raise ImportError(
                 "torch and pillow are required for PDF-Extract-Kit engine. "

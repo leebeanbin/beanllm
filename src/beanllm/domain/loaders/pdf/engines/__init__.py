@@ -22,7 +22,7 @@ __all__ = [
 
 # MarkerEngine (optional dependency)
 try:
-    from .marker_engine import MarkerEngine
+    from .marker_engine import MarkerEngine  # noqa: F401 - availability check
 
     __all__.append("MarkerEngine")
 except ImportError:
@@ -30,7 +30,7 @@ except ImportError:
 
 # PDF-Extract-Kit Engine (optional dependency)
 try:
-    from .pdf_extract_kit_engine import PDFExtractKitEngine
+    from .pdf_extract_kit_engine import PDFExtractKitEngine  # noqa: F401 - availability check
 
     __all__.append("PDFExtractKitEngine")
 except ImportError:
@@ -38,7 +38,7 @@ except ImportError:
 
 # Docling Engine (optional dependency)
 try:
-    from .docling_engine import DoclingEngine
+    from .docling_engine import DoclingEngine  # noqa: F401 - availability check
 
     __all__.append("DoclingEngine")
 except ImportError:

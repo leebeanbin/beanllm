@@ -96,7 +96,6 @@ class LayoutAnalyzer:
         """
         page_width = page_data.get("width", 612.0)
         page_height = page_data.get("height", 792.0)
-        metadata = page_data.get("metadata", {})
 
         # 블록 감지
         blocks = self.detect_blocks(page_data)

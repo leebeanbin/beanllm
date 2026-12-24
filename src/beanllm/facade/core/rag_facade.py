@@ -16,9 +16,9 @@ from beanllm.utils.async_helpers import AsyncHelperMixin, run_async_in_sync
 from beanllm.utils.constants import DEFAULT_RAG_CHUNK_OVERLAP, DEFAULT_RAG_CHUNK_SIZE
 from beanllm.utils.logging import get_logger
 
-_logger = get_logger(__name__)
-
 from .client_facade import Client
+
+_logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from beanllm.facade.service.types import VectorStoreProtocol
@@ -492,7 +492,7 @@ Answer:"""
 
 
 # Builder and convenience (backward compatibility)
-from beanllm.facade.core.rag_builder import RAGBuilder, create_rag
+from beanllm.facade.core.rag_builder import RAGBuilder, create_rag  # noqa: E402 - rag_builder imports RAGChain from here
 
 # 별칭 (더 짧은 이름) - 기존 rag_chain.py와 동일
 RAG = RAGChain

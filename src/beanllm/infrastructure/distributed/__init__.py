@@ -119,6 +119,12 @@ except ImportError:
     STREAMING_AVAILABLE = False
 
 __all__ = [
+    # Google export / security events
+    "get_google_export_stats",
+    "get_security_events",
+    "log_abnormal_activity",
+    "log_admin_action",
+    "log_google_export",
     # Interfaces
     "RateLimiterInterface",
     "CacheInterface",

@@ -69,7 +69,7 @@ class UnslothProvider(BaseFineTuningProvider):
     def _check_dependencies(self) -> None:
         """의존성 확인."""
         try:
-            from unsloth import FastLanguageModel
+            from unsloth import FastLanguageModel  # noqa: F401 - availability check
         except ImportError:
             logger.warning("unsloth not installed. Install it with: pip install unsloth")
 
