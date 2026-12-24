@@ -11,7 +11,7 @@ from typing import Any, Optional
 try:
     import redis.asyncio as redis
 except ImportError:
-    redis = None
+    redis = None  # type: ignore[assignment]  # optional dependency
 
 try:
     from beanllm.utils.logging import get_logger

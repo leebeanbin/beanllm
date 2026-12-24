@@ -6,7 +6,11 @@ MultiAgentRequest - Multi-Agent 요청 DTO
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    from beanllm.domain.multi_agent.memory import SharedWhiteboard
+    from beanllm.domain.protocols import AgentProtocol
 
 
 @dataclass(slots=True, kw_only=True)
@@ -22,7 +26,7 @@ class MultiAgentRequest:
 
     strategy: str
     task: str
-    agents: list[object] = field(default_factory=list)
+    agents: list[AgentProtocol] = field(default_factory=list)
     agent_order: list[str] = field(default_factory=list)
     agent_ids: list[str] = field(default_factory=list)
     manager_id: Optional[str] = None
@@ -31,6 +35,6 @@ class MultiAgentRequest:
     aggregation: str = "vote"
     rounds: int = 3
     judge_id: Optional[str] = None
-    judge_agent: Optional[object] = None
-    whiteboard: Optional[object] = None
+    judge_agent: Optional[AgentProtocol] = None
+    whiteboard: Optional[SharedWhiteboard] = None
     extra_params: dict[str, object] = field(default_factory=dict)

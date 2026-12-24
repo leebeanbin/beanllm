@@ -3,7 +3,7 @@ Embeddings Factory - 임베딩 팩토리
 """
 
 import os
-from typing import List, Optional, Union, cast
+from typing import Dict, List, Optional, Type, Union, cast
 
 from beanllm.domain.embeddings.api.providers import (
     CohereEmbedding,
@@ -14,7 +14,7 @@ from beanllm.domain.embeddings.api.providers import (
     OpenAIEmbedding,
     VoyageEmbedding,
 )
-from beanllm.domain.embeddings.base import BaseEmbedding
+from beanllm.domain.embeddings.base import BaseAPIEmbedding, BaseEmbedding
 
 try:
     from beanllm.utils.logging import get_logger
@@ -92,7 +92,7 @@ class Embedding:
     }
 
     # Provider별 클래스 매핑
-    PROVIDERS = {
+    PROVIDERS: Dict[str, Type[BaseAPIEmbedding]] = {
         "openai": OpenAIEmbedding,
         "gemini": GeminiEmbedding,
         "ollama": OllamaEmbedding,

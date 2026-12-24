@@ -44,7 +44,7 @@ class HuggingFaceNEREngine(BaseNEREngine):
         try:
             from transformers import pipeline  # type: ignore[import-untyped]
 
-            self._pipeline = pipeline(
+            self._pipeline = pipeline(  # type: ignore[call-overload]  # device may be None (auto)
                 "ner",
                 model=self.model_name,
                 device=self.device,

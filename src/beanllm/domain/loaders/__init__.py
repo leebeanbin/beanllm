@@ -153,8 +153,8 @@ def load_pdf(
         return loader.load()
     else:
         # Fallback to PDFLoader
-        loader = PDFLoader(file_path, **kwargs)
-        return loader.load()
+        fallback = PDFLoader(file_path, **kwargs)
+        return fallback.load()
 
 
 # 편의 함수 추가

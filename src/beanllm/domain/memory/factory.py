@@ -2,7 +2,7 @@
 Memory Factory
 """
 
-from typing import cast
+from typing import Dict, Type, cast
 
 from beanllm.domain.memory.base import BaseMemory
 from beanllm.domain.memory.implementations import (
@@ -12,7 +12,6 @@ from beanllm.domain.memory.implementations import (
     TokenMemory,
     WindowMemory,
 )
-from beanllm.utils.constants import DEFAULT_MAX_CONTEXT_TOKENS
 
 
 def create_memory(memory_type: str = "buffer", **kwargs) -> BaseMemory:
@@ -40,7 +39,7 @@ def create_memory(memory_type: str = "buffer", **kwargs) -> BaseMemory:
         memory = create_memory("token", max_tokens=DEFAULT_MAX_CONTEXT_TOKENS)
         ```
     """
-    memory_map = {
+    memory_map: Dict[str, Type[BaseMemory]] = {
         "buffer": BufferMemory,
         "window": WindowMemory,
         "token": TokenMemory,

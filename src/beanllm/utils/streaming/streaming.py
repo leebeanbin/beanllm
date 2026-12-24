@@ -6,6 +6,7 @@ Streaming Helpers
 from __future__ import annotations
 
 import asyncio
+import re as _re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, AsyncIterator, Callable, Dict, List, Optional, Type
@@ -35,12 +36,8 @@ except ImportError:
     pass
 
 if TYPE_CHECKING:
-    from rich.live import Live
-    from rich.markdown import Markdown
-    from rich.panel import Panel
-    from rich.text import Text
+    pass
 
-from beanllm.utils.constants import DEFAULT_TEMPERATURE
 
 try:
     from beanllm.utils.logging.logger import get_logger
@@ -161,7 +158,7 @@ async def stream_response(
         use_rich = False
 
     try:
-        if display and use_rich and panel_title and console and _Live:
+        if display and use_rich and panel_title and console and _Live and _Panel:
             # Rich Panel + Live 업데이트
             with _Live(console=console, refresh_per_second=10) as live:
                 current_text = ""
@@ -254,7 +251,7 @@ async def stream_response(
 
 def _display_stats(stats: StreamStats):
     """통계 정보 표시"""
-    if not RICH_AVAILABLE or not console:
+    if not RICH_AVAILABLE or not console or not _Panel:
         # Plain text fallback
         print(f"\nDuration: {stats.duration:.2f}s")
         print(f"Tokens: {stats.total_tokens}")
@@ -418,8 +415,6 @@ async def pretty_stream(
         panel_title=title,
     )
 
-
-import re as _re
 
 _THINKING_PATTERN = _re.compile(r"<thinking>.*?</thinking>", _re.DOTALL)
 

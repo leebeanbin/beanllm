@@ -23,7 +23,7 @@ Requirements:
 
 import time
 from pathlib import Path
-from typing import Dict, Union
+from typing import Any, Dict, Optional, Union
 
 import numpy as np
 
@@ -93,7 +93,7 @@ class MoonshineEngine(BaseSTTEngine):
 
         self.model_size = model_size
         self.use_gpu = use_gpu
-        self._pipeline = None
+        self._pipeline: Optional[Any] = None  # transformers pipeline, loaded lazily
 
     def _init_model(self, config: STTConfig):
         """모델 초기화 (lazy loading)"""

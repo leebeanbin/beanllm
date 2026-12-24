@@ -42,12 +42,6 @@ from beanllm.domain.rag_debug.loop_phases import (
     add_human_feedback as _add_human_feedback_impl,
 )
 from beanllm.domain.rag_debug.loop_phases import (
-    batch_evaluate as _batch_evaluate_impl,
-)
-from beanllm.domain.rag_debug.loop_phases import (
-    evaluate_pipeline as _evaluate_pipeline_impl,
-)
-from beanllm.domain.rag_debug.loop_phases import (
     get_improvement_plan as _get_improvement_plan_impl,
 )
 from beanllm.domain.rag_debug.loop_phases import (
@@ -101,7 +95,7 @@ class RAGImprovementLoop:
 
         # UnifiedEvaluator 초기화
         if UnifiedEvaluator is not None:
-            self.evaluator = UnifiedEvaluator(
+            self.evaluator: Optional[UnifiedEvaluator] = UnifiedEvaluator(
                 auto_metrics=["faithfulness", "relevance", "context_precision"],
                 human_weight=human_weight,
                 auto_weight=auto_weight,

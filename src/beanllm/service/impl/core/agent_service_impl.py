@@ -20,6 +20,8 @@ from beanllm.service.agent_service import IAgentService
 from beanllm.utils.logging import get_logger
 
 if TYPE_CHECKING:
+    from beanllm.domain.multi_agent.communication import CommunicationBus
+    from beanllm.domain.multi_agent.memory import SharedWhiteboard
     from beanllm.service.chat_service import IChatService
     from beanllm.service.types import ToolRegistryProtocol
 
@@ -99,9 +101,11 @@ class AgentServiceImpl(IAgentService):
         history_steps: List[Dict[str, Any]] = []
 
         # 텔레메트리 및 화이트보드 가져오기
-        telemetry_bus = request.extra_params.get("telemetry_bus")
-        agent_id = request.extra_params.get("agent_id", "agent")
-        whiteboard = request.extra_params.get("whiteboard")
+        telemetry_bus = cast(
+            Optional["CommunicationBus"], request.extra_params.get("telemetry_bus")
+        )
+        agent_id = str(request.extra_params.get("agent_id", "agent"))
+        whiteboard = cast(Optional["SharedWhiteboard"], request.extra_params.get("whiteboard"))
 
         # 화이트보드 지식 추가
         if whiteboard:
@@ -337,7 +341,7 @@ Let's begin!
         tool_name: str,
         arguments: Dict[str, Any],
         tool_registry: Optional["ToolRegistryProtocol"] = None,
-        whiteboard: Optional[Any] = None,
+        whiteboard: Optional["SharedWhiteboard"] = None,
         agent_id: str = "agent",
     ) -> str:
         """도구 실행 (기존 agent.py와 정확히 동일한 로직)"""

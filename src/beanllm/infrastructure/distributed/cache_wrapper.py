@@ -5,7 +5,7 @@
 """
 
 import asyncio
-from typing import Generic, Optional, TypeVar
+from typing import Generic, Optional, TypeVar, cast
 
 from beanllm.infrastructure.distributed.factory import get_cache
 from beanllm.infrastructure.distributed.interfaces import CacheInterface
@@ -49,7 +49,7 @@ class SyncCacheWrapper(Generic[K, V]):
 
     def get(self, key: K) -> Optional[V]:
         """값 조회 (동기). 실행 중인 루프 안에서 호출 시 None 반환."""
-        return _run_coro(self._async_cache.get(key))
+        return cast(Optional[V], _run_coro(self._async_cache.get(key)))
 
     def set(self, key: K, value: V, ttl: Optional[int] = None) -> None:
         """값 저장 (동기). 실행 중인 루프 안에서 호출 시 no-op."""

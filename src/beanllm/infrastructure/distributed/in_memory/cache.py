@@ -86,7 +86,7 @@ class InMemoryCache(CacheInterface[K, V], Generic[K, V]):
 
         # 실제 LRUCache가 per-item TTL을 지원하지 않으면 오버레이 사용
         if _REAL_LRUCACHE:
-            self._ttl_overlay: Optional[Dict[Any, tuple]] = {}
+            self._ttl_overlay: Optional[Dict[Any, float]] = {}  # key -> expiry (time.time())
             self._overlay_lock = threading.Lock()
         else:
             self._ttl_overlay = None

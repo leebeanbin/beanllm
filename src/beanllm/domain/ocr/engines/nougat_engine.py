@@ -162,7 +162,7 @@ class NougatEngine(BaseOCREngine):
             outputs = self._model.generate(
                 pixel_values,
                 max_length=self._model.decoder.config.max_length,
-                bad_words_ids=[[self._processor.tokenizer.unk_token_id]],
+                bad_words_ids=[[self._processor.tokenizer.unk_token_id]],  # type: ignore[attr-defined]  # set at runtime by ProcessorMixin
             )
 
         # 디코딩 (Markdown + LaTeX)
