@@ -143,6 +143,11 @@ def extract_relations_logic(
         implicit_relations = relation_extractor.infer_implicit_relations(relations=relations)
         relations.extend(implicit_relations)
 
+    # 요청한 관계 타입만 남김 (암시적 관계 포함)
+    if relation_types_list is not None:
+        allowed = set(relation_types_list)
+        relations = [r for r in relations if r.type in allowed]
+
     # 직렬화 + 통계
     relations_list = [serialize_relation(r) for r in relations]
     relation_counts_by_type = count_by_type(relations)

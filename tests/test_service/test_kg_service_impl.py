@@ -260,6 +260,22 @@ class TestExtractRelationsLogic:
         extractor.infer_implicit_relations.assert_called_once()
         assert resp.num_relations == 2
 
+    def test_relation_types_filter(self) -> None:
+        keep = make_relation()
+        keep.type = RelationType.WORKS_FOR
+        drop = make_relation()  # RELATED_TO
+        extractor = MagicMock()
+        extractor.extract_relations.return_value = [keep, drop]
+        req = ExtractRelationsRequest(
+            document_id="d1",
+            text="Alice works for Acme",
+            entities=[{"id": "e1", "name": "Alice", "type": "person"}],
+            relation_types=["works_for"],
+            infer_implicit=False,
+        )
+        resp = extract_relations_logic(extractor, req)
+        assert resp.num_relations == 1
+
 
 # ─── Graph Operations ─────────────────────────────────────────────────────────
 
