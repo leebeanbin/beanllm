@@ -3,7 +3,7 @@ Claude Provider
 Anthropic Claude API 통합 (최신 SDK 사용)
 """
 
-from typing import AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 # 선택적 의존성 - 지연 import
 try:
@@ -80,13 +80,15 @@ class ClaudeProvider(BaseLLMProvider):
                 claude_messages.append({"role": "assistant", "content": msg["content"]})
 
         # 최신 SDK: messages.stream() 사용
-        async with self.client.messages.stream(
-            model=model or self.default_model,
-            max_tokens=max_tokens or CLAUDE_DEFAULT_MAX_TOKENS,
-            system=system,
-            temperature=temperature,
-            messages=claude_messages,
-        ) as stream:
+        stream_kwargs: Dict[str, Any] = {
+            "model": model or self.default_model,
+            "max_tokens": max_tokens or CLAUDE_DEFAULT_MAX_TOKENS,
+            "temperature": temperature,
+            "messages": claude_messages,
+        }
+        if system:  # the API rejects a null system prompt
+            stream_kwargs["system"] = system
+        async with self.client.messages.stream(**stream_kwargs) as stream:
             # text_stream을 통해 텍스트만 추출
             async for text in stream.text_stream:
                 if text:
@@ -120,14 +122,15 @@ class ClaudeProvider(BaseLLMProvider):
         create_kwargs: Dict = {
             "model": model or self.default_model,
             "max_tokens": max_tokens or CLAUDE_DEFAULT_MAX_TOKENS,
-            "system": system,
             "messages": claude_messages,
         }
+        if system:  # the API rejects a null system prompt
+            create_kwargs["system"] = system
 
         if thinking_budget is not None:
             # Extended thinking — temperature must be 1 per Anthropic spec
+            # (messages.create has no `betas` argument; extended thinking needs anthropic>=0.47)
             create_kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
-            create_kwargs["betas"] = ["interleaved-thinking-2025-05-14"]
         else:
             create_kwargs["temperature"] = temperature
 
@@ -191,7 +194,8 @@ class ClaudeProvider(BaseLLMProvider):
                 max_tokens=HEALTH_CHECK_MAX_TOKENS,
                 messages=[{"role": "user", "content": "test"}],
             )
-            return response.content[0].text is not None
+            block = response.content[0]
+            return getattr(block, "text", None) is not None
         except Exception as e:
             logger.error(f"Claude health check failed: {e}")
             return False

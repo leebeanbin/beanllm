@@ -224,3 +224,41 @@ class TestClaudeHealthCheck:
         mock_client.messages.create = AsyncMock(side_effect=Exception("API error"))
 
         assert await provider.health_check() is False
+
+
+class TestClaudeCallsMatchSdk:
+    """chat/stream_chat must call the anthropic SDK with arguments its real methods accept."""
+
+    async def test_chat_and_stream_bind_to_real_signatures(self):
+        import inspect
+
+        from anthropic.resources.messages import AsyncMessages
+
+        provider, mock_client = _make_provider()
+        block = MagicMock(spec=["type", "text"])
+        block.type, block.text = "text", "ok"
+        response = MagicMock()
+        response.content, response.model = [block], "claude-sonnet-4-5"
+        response.usage.input_tokens = response.usage.output_tokens = 1
+        mock_client.messages.create = AsyncMock(return_value=response)
+
+        async def _text_stream():
+            yield "ok"
+
+        ctx = MagicMock()
+        ctx.__aenter__ = AsyncMock(return_value=ctx)
+        ctx.__aexit__ = AsyncMock(return_value=None)
+        ctx.text_stream = _text_stream()
+        mock_client.messages.stream.return_value = ctx
+
+        msgs = [{"role": "user", "content": "Hi"}]
+        await provider.chat(messages=msgs, model="claude-sonnet-4-5", thinking_budget=1024)
+        kwargs = mock_client.messages.create.call_args.kwargs
+        inspect.signature(AsyncMessages.create).bind(None, **kwargs)  # TypeError if rejected
+        assert "system" not in kwargs, "no system prompt: leave it out rather than send null"
+
+        async for _ in provider.stream_chat(messages=msgs, model="claude-sonnet-4-5"):
+            pass
+        kwargs = mock_client.messages.stream.call_args.kwargs
+        inspect.signature(AsyncMessages.stream).bind(None, **kwargs)
+        assert "system" not in kwargs

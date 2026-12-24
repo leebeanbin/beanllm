@@ -60,7 +60,7 @@ openai = [
 
 # Anthropic Claude 사용
 anthropic = [
-    "anthropic>=0.18.0,<1.0.0",
+    "anthropic>=0.47.0,<1.0.0",
 ]
 
 # Google Gemini 사용
@@ -99,7 +99,7 @@ mcp = [
 # 모든 Provider 사용
 all = [
     "openai>=1.0.0,<3.0.0",
-    "anthropic>=0.18.0,<1.0.0",
+    "anthropic>=0.47.0,<1.0.0",
     "google-generativeai>=0.3.0,<1.0.0",
     "ollama>=0.1.0,<1.0.0",
     "openai-whisper>=20231117,<20250626",
