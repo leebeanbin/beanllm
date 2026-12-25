@@ -82,24 +82,18 @@ class MarkerEngine(MarkerCacheMixin, MarkerPostprocessingMixin, BasePDFEngine):
         self.max_pages = max_pages
         self.enable_cache = enable_cache
         self.cache_size = cache_size
-        self._marker_available: Optional[bool] = None
         self._model_cache: Optional[Any] = None  # marker-pdf 모델 캐시
         self._result_cache: Dict[str, Dict] = {}  # 결과 캐시
 
     def _check_dependencies(self) -> None:
         """marker-pdf 라이브러리 확인"""
         try:
-            import marker  # noqa: F401 - availability check
-            from marker.convert import convert_single_pdf  # noqa: F401 - availability check
-            from marker.models import load_all_models  # noqa: F401 - availability check
-
-            self._marker_available = True
-            logger.debug("marker-pdf library is available")
-        except ImportError:
-            self._marker_available = False
+            from marker.converters.pdf import PdfConverter  # noqa: F401
+            from marker.models import create_model_dict, shutdown_models  # noqa: F401
+        except ImportError as e:
             raise ImportError(
-                "marker-pdf is required for MarkerEngine. Install it with: pip install marker-pdf"
-            )
+                "MarkerEngine requires marker-pdf >= 2.2.1. Install it with: pip install 'beanllm[ml]'"
+            ) from e
 
     def extract(
         self,
@@ -125,25 +119,10 @@ class MarkerEngine(MarkerCacheMixin, MarkerPostprocessingMixin, BasePDFEngine):
             ImportError: marker-pdf가 설치되지 않았을 때
             Exception: PDF 파싱 실패 시
         """
+        from marker.converters.pdf import PdfConverter
+
         start_time = time.time()
         pdf_path = self._validate_pdf_path(pdf_path)
-
-        if self._marker_available is None:
-            self._check_dependencies()
-
-        if not self._marker_available:
-            raise ImportError(
-                "marker-pdf is not available. Install it with: pip install marker-pdf"
-            )
-
-        try:
-            from marker.convert import convert_single_pdf
-            from marker.models import load_all_models  # noqa: F401 - availability check
-        except ImportError as e:
-            raise ImportError(
-                f"Failed to import marker-pdf: {e}. Install it with: pip install marker-pdf"
-            )
-
         max_pages = config.get("max_pages", self.max_pages)
 
         try:
@@ -153,24 +132,32 @@ class MarkerEngine(MarkerCacheMixin, MarkerPostprocessingMixin, BasePDFEngine):
                 if cache_key in self._result_cache:
                     logger.debug(f"Cache hit for {pdf_path}")
                     cached_result = self._result_cache[cache_key].copy()
-                    cached_result["metadata"]["from_cache"] = True
+                    cached_result["metadata"] = {**cached_result["metadata"], "from_cache": True}
                     return cached_result
 
-            logger.debug(f"Loading marker-pdf models (GPU: {self.use_gpu})...")
-            model_list = self._load_models_cached()
+            marker_config: Dict[str, Any] = {
+                "paginate_output": True,
+                "extract_images": config.get("extract_images", True),
+            }
+            if not self.use_gpu:
+                marker_config["mode"] = "fast"
+            if max_pages:
+                import fitz
 
-            logger.debug(f"Converting PDF with marker-pdf: {pdf_path}")
-            full_text, images, metadata = convert_single_pdf(
-                str(pdf_path),
-                model_list,
-                max_pages=max_pages,
-                langs=None,
+                if max_pages < 0:
+                    raise ValueError("max_pages must be nonnegative")
+                with fitz.open(pdf_path) as document:
+                    marker_config["page_range"] = list(range(min(max_pages, len(document))))
+
+            converter = PdfConverter(
+                artifact_dict=self._load_models_cached(),
+                config=marker_config,
             )
-
+            rendered = converter(str(pdf_path))
             result = self._convert_marker_result(
-                full_text=full_text,
-                images=images,
-                marker_metadata=metadata,
+                full_text=rendered.markdown,
+                images=rendered.images,
+                marker_metadata=rendered.metadata,
                 config=config,
             )
 

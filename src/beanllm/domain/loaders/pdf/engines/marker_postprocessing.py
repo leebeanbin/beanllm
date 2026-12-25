@@ -43,13 +43,15 @@ class MarkerPostprocessingMixin(MarkerExtractionMixin):
 
         tables: List[Dict[str, Any]] = []
         if config.get("extract_tables", True):
-            tables = self._extract_tables_from_markdown(full_text, pages)
+            tables = self._extract_tables_from_markdown(pages)
 
         image_list: List[Dict[str, Any]] = []
         if config.get("extract_images", True) and images:
             image_list = self._convert_images(images)
 
-        markdown_text = full_text if config.get("to_markdown", True) else None
+        markdown_text = None
+        if config.get("to_markdown", True):
+            markdown_text = "\n\n".join(page["text"] for page in pages if page["text"])
 
         return {
             "pages": pages,

@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -130,15 +129,16 @@ class TestCacheResult:
 
 class TestLoadModelsCached:
     def test_loads_models_on_first_call(self, engine):
-        mock_models = [MagicMock(), MagicMock()]
+        mock_models = {"layout_model": MagicMock()}
         mock_marker = MagicMock()
-        mock_marker.models.load_all_models.return_value = mock_models
+        mock_marker.models.create_model_dict.return_value = mock_models
 
         with patch.dict(sys.modules, {"marker": mock_marker, "marker.models": mock_marker.models}):
             result = engine._load_models_cached()
 
         assert result is mock_models
         assert engine._model_cache is mock_models
+        mock_marker.models.create_model_dict.assert_called_once_with(device="cpu")
 
     def test_returns_cached_on_second_call(self, engine):
         cached = MagicMock()
@@ -147,14 +147,14 @@ class TestLoadModelsCached:
         result = engine._load_models_cached()
         assert result is cached
 
-    def test_does_not_call_load_all_models_when_cached(self, engine):
+    def test_does_not_call_create_model_dict_when_cached(self, engine):
         engine._model_cache = "already_loaded"
 
         mock_marker = MagicMock()
         with patch.dict(sys.modules, {"marker": mock_marker, "marker.models": mock_marker.models}):
             engine._load_models_cached()
 
-        mock_marker.models.load_all_models.assert_not_called()
+        mock_marker.models.create_model_dict.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
@@ -215,8 +215,12 @@ class TestClearCache:
         assert engine._result_cache == {}
 
     def test_clears_model_cache(self, engine):
-        engine._model_cache = MagicMock()
-        engine.clear_cache()
+        models = {"layout_model": MagicMock()}
+        engine._model_cache = models
+        marker_models = MagicMock()
+        with patch.dict(sys.modules, {"marker.models": marker_models}):
+            engine.clear_cache()
+        marker_models.shutdown_models.assert_called_once_with(models)
         assert engine._model_cache is None
 
     def test_does_nothing_with_model_cache_when_none(self, engine):
@@ -225,7 +229,10 @@ class TestClearCache:
 
     def test_calls_cleanup_gpu_when_use_gpu(self, gpu_engine):
         gpu_engine._model_cache = MagicMock()
-        with patch.object(gpu_engine, "_cleanup_gpu_memory") as mock_cleanup:
+        with (
+            patch.dict(sys.modules, {"marker.models": MagicMock()}),
+            patch.object(gpu_engine, "_cleanup_gpu_memory") as mock_cleanup,
+        ):
             gpu_engine.clear_cache()
         mock_cleanup.assert_called_once()
 

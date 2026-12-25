@@ -7,10 +7,7 @@ Marker Engine - Cache & Optimization Mixin
 import gc
 import hashlib
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
-
-if TYPE_CHECKING:
-    pass
+from typing import Any, Dict, List, Optional, Union
 
 try:
     from beanllm.utils.logging import get_logger
@@ -85,13 +82,13 @@ class MarkerCacheMixin:
         marker-pdf 모델을 캐시에서 로드 (없으면 새로 로드)
 
         Returns:
-            marker-pdf 모델 리스트
+            marker-pdf 모델 딕셔너리
         """
         if self._model_cache is None:
-            from marker.models import load_all_models
+            from marker.models import create_model_dict
 
             logger.debug("Loading marker-pdf models (first time)...")
-            self._model_cache = load_all_models()
+            self._model_cache = create_model_dict(device=None if self.use_gpu else "cpu")
             logger.debug("Models loaded and cached")
         else:
             logger.debug("Using cached marker-pdf models")
@@ -129,7 +126,10 @@ class MarkerCacheMixin:
         logger.info("Result cache cleared")
 
         if self._model_cache is not None:
-            self._model_cache = None
+            from marker.models import shutdown_models
+
+            models, self._model_cache = self._model_cache, None
+            shutdown_models(models)
             logger.info("Model cache cleared")
 
             if self.use_gpu:

@@ -7,6 +7,8 @@ marker-pdf 결과에서 텍스트, 테이블, 이미지를 추출하는 로직�
 import re
 from typing import Any, Dict, List
 
+_PAGE_MARKER = re.compile(r"^\{(\d+)\}-{48}[ \t]*$", re.MULTILINE)
+
 
 class MarkerExtractionMixin:
     """
@@ -28,45 +30,28 @@ class MarkerExtractionMixin:
         Returns:
             List[Dict]: 페이지 데이터 리스트
         """
-        num_pages = metadata.get("num_pages", 1)
+        # Marker prefixes each rendered page with its original page ID.
+        parts = _PAGE_MARKER.split(full_text)
+        page_ids = [page["page_id"] for page in metadata.get("page_stats", [])]
+        texts = {int(page_id): text.strip() for page_id, text in zip(parts[1::2], parts[2::2])}
+        if not texts:
+            texts[page_ids[0] if page_ids else 0] = full_text.strip()
+        return [
+            {
+                "page": page_id,
+                "text": texts.get(page_id, ""),
+                "width": 612.0,
+                "height": 792.0,
+                "metadata": {"source": "marker-pdf"},
+            }
+            for page_id in page_ids or texts
+        ]
 
-        if num_pages == 1:
-            return [
-                {
-                    "page": 0,
-                    "text": full_text,
-                    "width": 612.0,
-                    "height": 792.0,
-                    "metadata": {"source": "marker-pdf"},
-                }
-            ]
-
-        text_length = len(full_text)
-        chunk_size = text_length // num_pages
-
-        pages = []
-        for i in range(num_pages):
-            start = i * chunk_size
-            end = start + chunk_size if i < num_pages - 1 else text_length
-
-            pages.append(
-                {
-                    "page": i,
-                    "text": full_text[start:end],
-                    "width": 612.0,
-                    "height": 792.0,
-                    "metadata": {"source": "marker-pdf"},
-                }
-            )
-
-        return pages
-
-    def _extract_tables_from_markdown(self, markdown_text: str, pages: List[Dict]) -> List[Dict]:
+    def _extract_tables_from_markdown(self, pages: List[Dict]) -> List[Dict]:
         """
         Markdown 텍스트에서 테이블 추출
 
         Args:
-            markdown_text: Markdown 텍스트
             pages: 페이지 데이터 리스트
 
         Returns:
@@ -74,22 +59,15 @@ class MarkerExtractionMixin:
         """
         tables: List[Dict[str, Any]] = []
 
-        table_pattern = r"\|[^\n]+\|\n\|[-\s|]+\|\n(?:\|[^\n]+\|\n)+"
+        table_pattern = r"\|[^\n]+\|\n\|[- \t|]+\|\n(?:\|[^\n]+\|(?:\n|$))+"
 
-        for match in re.finditer(table_pattern, markdown_text):
-            table_text = match.group()
-
-            position = match.start()
-            page_idx = self._estimate_page_from_position(position, len(markdown_text), len(pages))
-
-            table_data = self._parse_markdown_table(table_text)
-
-            if table_data:
+        for page in pages:
+            for index, match in enumerate(re.finditer(table_pattern, page["text"])):
                 tables.append(
                     {
-                        "page": page_idx,
-                        "table_index": len([t for t in tables if t["page"] == page_idx]),
-                        "data": table_data,
+                        "page": page["page"],
+                        "table_index": index,
+                        "data": self._parse_markdown_table(match.group()),
                         "bbox": (0, 0, 612, 100),
                         "confidence": 0.95,
                         "metadata": {"source": "marker-pdf", "format": "markdown"},
@@ -97,23 +75,6 @@ class MarkerExtractionMixin:
                 )
 
         return tables
-
-    def _estimate_page_from_position(self, position: int, total_length: int, num_pages: int) -> int:
-        """
-        텍스트 위치에서 페이지 번호 추정
-
-        Args:
-            position: 텍스트 내 위치
-            total_length: 전체 텍스트 길이
-            num_pages: 총 페이지 수
-
-        Returns:
-            int: 추정된 페이지 인덱스 (0-based)
-        """
-        if num_pages == 0:
-            return 0
-        page_idx = int((position / total_length) * num_pages)
-        return min(page_idx, num_pages - 1)
 
     def _parse_markdown_table(self, table_text: str) -> List[List[str]]:
         """
@@ -154,15 +115,17 @@ class MarkerExtractionMixin:
         image_list = []
 
         for idx, (image_name, image_data) in enumerate(images.items()):
+            page_match = re.match(r"_page_(\d+)_", image_name)
+            width, height = getattr(image_data, "size", (800, 600))
             image_list.append(
                 {
-                    "page": 0,
+                    "page": int(page_match[1]) if page_match else 0,
                     "image_index": idx,
                     "image": image_data,
-                    "format": "png",
-                    "width": 800,
-                    "height": 600,
-                    "bbox": (0, 0, 800, 600),
+                    "format": image_name.rsplit(".", 1)[-1].lower(),
+                    "width": width,
+                    "height": height,
+                    "bbox": (0, 0, width, height),
                     "size": len(image_data) if isinstance(image_data, bytes) else 0,
                     "metadata": {"source": "marker-pdf", "name": image_name},
                 }
