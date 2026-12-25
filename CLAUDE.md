@@ -45,7 +45,7 @@ src/beanllm/
 ## 테스트
 
 ```bash
-pytest                          # 전체 (6,340 tests)
+pytest                          # 전체 테스트
 pytest --cov=src/beanllm        # 커버리지 (목표 80%)
 make quality                    # 전체 품질 파이프라인
 ```

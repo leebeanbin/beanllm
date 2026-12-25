@@ -202,4 +202,4 @@ pip install beanllm[all]         # 전체 (모든 프로바이더 + CLI + MCP)
 | Provider (OpenAI 등) | `pytest-mock` + httpx mock | ✓ (Provider 레이어만) |
 | Facade (통합) | MockProvider 주입 | ✗ |
 
-Clean Architecture 덕분에 **HTTP 모킹은 Provider 레이어에만 집중** → 전체 6,340개 테스트 중 대다수가 실제 API 호출 없이 실행됩니다.
+Clean Architecture 덕분에 **HTTP 모킹은 Provider 레이어에만 집중**하고, 대부분의 테스트는 실제 API 호출 없이 실행됩니다. [테스트 전략](../../wiki/testing.md)

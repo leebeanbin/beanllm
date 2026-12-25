@@ -1,6 +1,6 @@
 # Testing
 
-beanllm은 6,340개 테스트와 80% 커버리지를 목표로 합니다.
+[GitHub Actions 기준 실행](https://github.com/leebeanbin/beanllm/actions/runs/51633314760/job/159597736436)(Ubuntu · Python 3.11, `d0bfa54`)에서는 6,578개를 수집해 6,454개 통과, 124개 스킵, 커버리지 80%를 기록했습니다.
 Clean Architecture 덕분에 HTTP 모킹 없이 대부분의 비즈니스 로직을 단위 테스트할 수 있습니다.
 
 ---

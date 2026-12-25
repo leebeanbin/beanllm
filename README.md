@@ -26,7 +26,7 @@
 | **Reasoning Models** | Manual config | Manual config | `thinking_budget` native support |
 | **VLM-OCR** | Not supported | Not supported | 11 engines + Qwen3-VL / GLM-OCR / DeepSeek-VL2 |
 | **GraphRAG** | Plugin | Plugin | KnowledgeGraph Facade built-in |
-| **Test Coverage** | — | — | **80% (6,340 tests)** |
+| **Test Coverage** | — | — | [**80% · 6,454 passed · 124 skipped**](https://github.com/leebeanbin/beanllm/actions/runs/51633314760/job/159597736436) |
 | **ORPO Fine-tuning** | Not supported | Not supported | Native support (50% less memory than DPO) |
 | **Providers** | OpenAI-heavy | OpenAI-heavy | 8 providers including **Grok/xAI** |
 
@@ -34,7 +34,7 @@
 
 ## Used in Production
 
-beanllm is the AI infrastructure layer for **[careerOS](https://github.com/leebeanbin/careerOS)**, a production career platform (Spring Boot 3.3, 14 domains, 415 tests):
+beanllm is the AI infrastructure layer for **[careerOS](https://github.com/leebeanbin/careerOS)**, a production career platform (Spring Boot 3.3, 14 domains, 543 `@Test` methods):
 
 | Use Case | Model | Volume |
 |----------|-------|--------|
@@ -44,7 +44,7 @@ beanllm is the AI infrastructure layer for **[careerOS](https://github.com/leebe
 | Match narrative generation | gpt-4o | Daily digest |
 | Candidate graph embeddings | text-embedding-3-small (1536-dim) | Per graph rebuild |
 
-careerOS routes all AI calls through beanllm's unified interface. Setting `app.ai.provider: mock` swaps in stub responses — enabling all 415 tests to run without any live API calls.
+careerOS routes all AI calls through beanllm's unified interface. The default test suite uses `app.ai.provider: mock` for stub responses and excludes seven tests tagged `live`. [CareerOS CI ran 536 tests successfully](https://github.com/leebeanbin/careerOS/actions/runs/51710601007).
 
 ---
 

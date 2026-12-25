@@ -26,7 +26,7 @@
 | **추론 모델** | 수동 설정 | 수동 설정 | `thinking_budget` 네이티브 지원 |
 | **VLM-OCR** | 미지원 | 미지원 | 11개 엔진 + Qwen3-VL / GLM-OCR / DeepSeek-VL2 |
 | **GraphRAG** | 플러그인 | 플러그인 | KnowledgeGraph Facade 내장 |
-| **테스트 커버리지** | — | — | **80% (6,340개 테스트)** |
+| **테스트 커버리지** | — | — | [**80% · 6,454개 통과 · 124개 스킵**](https://github.com/leebeanbin/beanllm/actions/runs/51633314760/job/159597736436) |
 | **ORPO 파인튜닝** | 미지원 | 미지원 | 네이티브 지원 (DPO 대비 메모리 50% 절감) |
 | **프로바이더 수** | OpenAI 중심 | OpenAI 중심 | **Grok/xAI** 포함 8개 프로바이더 |
 
@@ -667,7 +667,7 @@ pytest --cov=src/beanllm --cov-report=html
 make quality
 ```
 
-현재 커버리지: **80%** (6,340개 테스트 통과)
+[CI 기준 환경과 테스트 결과](wiki/testing.md)를 참고하세요.
 
 ---
 

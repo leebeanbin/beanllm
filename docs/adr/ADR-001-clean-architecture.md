@@ -50,7 +50,7 @@ Infrastructure (ProviderFactory, BaseLLMProvider, 8 구현체)
 
 * **Positive:**
   - Provider 교체 = Infrastructure 레이어만 수정, 상위 레이어 불변
-  - Domain + Service + Handler를 MockProvider로 단위 테스트 → 전체 6,340 테스트 중 대다수가 HTTP 없이 실행
+  - Domain + Service + Handler를 MockProvider로 단위 테스트 → 대부분의 테스트가 HTTP 없이 실행
   - 새 프로바이더 추가 = `BaseLLMProvider` 구현 + `ProviderFactory` 등록만
   - `FacadeBase`가 DI 초기화 공통 로직 담당 → 새 Facade 추가 시 `_init_handlers()`만 오버라이드
 * **Negative/Trade-offs:**
